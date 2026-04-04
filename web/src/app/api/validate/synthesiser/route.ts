@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
 import { SYNTHESISER_SYSTEM_PROMPT } from '@/lib/prompts'
 import type { PlannerOutput, ExecutorOutput, SynthesiserOutput } from '@/lib/types'
-
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+import { validateInsforgeChat } from '@/lib/validate-insforge-ai'
 
 function stripFences(text: string): string {
   return text.replace(/^```(?:json)?\n?/i, '').replace(/\n?```\s*$/i, '').trim()
@@ -31,14 +29,12 @@ export async function POST(req: NextRequest) {
   ].join('\n')
 
   try {
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 2048,
+    const text = await validateInsforgeChat({
       system: SYNTHESISER_SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: brief }],
+      user: brief,
+      temperature: 0.35,
     })
 
-    const text = message.content.find((b) => b.type === 'text')?.text ?? ''
     const output = JSON.parse(stripFences(text)) as SynthesiserOutput
 
     return NextResponse.json(output)

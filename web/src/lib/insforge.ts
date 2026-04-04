@@ -1,9 +1,20 @@
 import { createClient } from '@insforge/sdk'
 import { cookies } from 'next/headers'
 
+/** Single source of truth: `NEXT_PUBLIC_INSFORGE_URL` in `web/.env.local` (no trailing slash). */
+export function getInsforgeBaseUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_INSFORGE_URL?.trim()
+  if (!raw) {
+    throw new Error(
+      'NEXT_PUBLIC_INSFORGE_URL is missing. Set it in web/.env.local (e.g. https://55e7ng49.us-west.insforge.app).',
+    )
+  }
+  return raw.replace(/\/+$/, '')
+}
+
 export function createServerClient(accessToken?: string) {
   return createClient({
-    baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL!,
+    baseUrl: getInsforgeBaseUrl(),
     anonKey: process.env.INSFORGE_ANON_KEY!,
     isServerMode: true,
     edgeFunctionToken: accessToken,

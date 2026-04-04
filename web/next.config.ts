@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Ensures Turbopack/webpack can resolve chart.js from client chart components
+  transpilePackages: ["chart.js"],
 };
 
 export default nextConfig;

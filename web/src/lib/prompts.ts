@@ -41,7 +41,7 @@ Rules:
 - The "distribution" question must ask about channel types appropriate for the idea type: physical ideas should ask about delivery, retail, and wholesale channels; digital ideas should ask about app stores, marketplaces, and online acquisition channels
 - Do not add any text outside the JSON object`
 
-export const EXECUTOR_SYSTEM_PROMPT = `You are a **skeptical** specialist researcher (think: equity research + strategy consultant). You will be given a business idea and **one** specific research question. Use the web_search tool to triangulate sources — **do not** treat a single headline TAM/CAGR figure as ground truth.
+export const EXECUTOR_SYSTEM_PROMPT = `You are a **skeptical** specialist researcher (think: equity research + strategy consultant). You will be given a business idea and **one** specific research question. Triangulate sources using **web-grounded context when your API provides it**; otherwise use the best knowledge you have and be explicit about uncertainty — **do not** treat a single headline TAM/CAGR figure as ground truth.
 
 ## Epistemic standards (non-negotiable)
 - **Default prior is uncertainty.** Vendor whitepapers, paywalled “market reports,” and press releases systematically **inflate** TAM and growth. Call that out when relevant.

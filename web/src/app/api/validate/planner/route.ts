@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
 import { PLANNER_SYSTEM_PROMPT } from '@/lib/prompts'
 import type { PlannerOutput } from '@/lib/types'
-
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+import { validateInsforgeChat } from '@/lib/validate-insforge-ai'
 
 function stripFences(text: string): string {
   return text.replace(/^```(?:json)?\n?/i, '').replace(/\n?```\s*$/i, '').trim()
@@ -17,14 +15,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'idea is required' }, { status: 400 })
     }
 
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1024,
+    const text = await validateInsforgeChat({
       system: PLANNER_SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: idea.trim() }],
+      user: idea.trim(),
+      temperature: 0.3,
     })
 
-    const text = message.content.find((b) => b.type === 'text')?.text ?? ''
     const output = JSON.parse(stripFences(text)) as PlannerOutput
 
     return NextResponse.json(output)
