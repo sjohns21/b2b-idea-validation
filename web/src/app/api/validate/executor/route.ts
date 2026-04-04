@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       '',
       `Research question: ${question.trim()}`,
       '',
-      `Respond with one JSON object with keys "summary", "signals" (array of 4), and "trackData".`,
+      `Respond with one JSON object with keys "summary", "signals" (array of 4), "sources" (array of { title, url, snippet? } — use real URLs when grounded; else []), and "trackData".`,
       `The "trackData" object MUST follow the schema for the "${track}" track only (e.g. community → trackData.platforms as an array of { platform, strength, note }).`,
       `Do not omit "trackData" or use the wrong shape for this track.`,
     ].join('\n')

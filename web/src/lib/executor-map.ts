@@ -10,11 +10,13 @@ import type {
   Signal,
   PlatformSignal,
   CustomerChannel,
+  CitationSource,
 } from '@/lib/types'
 
 type ExecutorRaw = {
   summary?: string
   signals?: unknown
+  sources?: unknown
   trackData?: unknown
 }
 
@@ -36,6 +38,21 @@ function coerceSignals(raw: unknown): Signal[] {
     })
     .filter((x): x is Signal => x !== null)
     .slice(0, 8)
+}
+
+function coerceSources(raw: unknown): CitationSource[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const out: CitationSource[] = []
+  for (const item of raw.slice(0, 24)) {
+    if (!item || typeof item !== 'object') continue
+    const o = item as Record<string, unknown>
+    const title = typeof o.title === 'string' ? o.title.trim() : ''
+    const url = typeof o.url === 'string' ? o.url.trim() : ''
+    if (!title || !url) continue
+    const snippet = typeof o.snippet === 'string' ? o.snippet : undefined
+    out.push({ title, url, snippet })
+  }
+  return out.length > 0 ? out : undefined
 }
 
 function defaultSignals(): Signal[] {
@@ -110,6 +127,7 @@ export function mapExecutorJsonToTrack(track: TrackName, parsed: unknown): Marke
   }
 
   const td = asRecord(raw.trackData)
+  const sources = coerceSources(raw.sources)
 
   switch (track) {
     case 'market':
@@ -117,12 +135,14 @@ export function mapExecutorJsonToTrack(track: TrackName, parsed: unknown): Marke
         summary,
         signals,
         chartData: Array.isArray(td.chartData) ? (td.chartData as MarketTrack['chartData']) : [],
+        ...(sources ? { sources } : {}),
       } as MarketTrack
     case 'economics':
       return {
         summary,
         signals,
         chartData: Array.isArray(td.chartData) ? (td.chartData as EconomicsTrack['chartData']) : [],
+        ...(sources ? { sources } : {}),
       } as EconomicsTrack
     case 'rules':
       return {
@@ -130,6 +150,7 @@ export function mapExecutorJsonToTrack(track: TrackName, parsed: unknown): Marke
         signals,
         overallScore: typeof td.overallScore === 'number' ? td.overallScore : 50,
         regulations: Array.isArray(td.regulations) ? (td.regulations as RulesTrack['regulations']) : [],
+        ...(sources ? { sources } : {}),
       } as RulesTrack
     case 'competition':
       return {
@@ -137,6 +158,7 @@ export function mapExecutorJsonToTrack(track: TrackName, parsed: unknown): Marke
         signals,
         competitors: Array.isArray(td.competitors) ? (td.competitors as CompetitionTrack['competitors']) : [],
         yourRadar: Array.isArray(td.yourRadar) ? (td.yourRadar as number[]) : [50, 50, 50, 50, 50],
+        ...(sources ? { sources } : {}),
       } as CompetitionTrack
     case 'distribution':
       return {
@@ -144,18 +166,21 @@ export function mapExecutorJsonToTrack(track: TrackName, parsed: unknown): Marke
         signals,
         overallScore: typeof td.overallScore === 'number' ? td.overallScore : 50,
         channels: Array.isArray(td.channels) ? (td.channels as DistributionTrack['channels']) : [],
+        ...(sources ? { sources } : {}),
       } as DistributionTrack
     case 'community':
       return {
         summary,
         signals,
         platforms: coercePlatforms(td, summary),
+        ...(sources ? { sources } : {}),
       }
     case 'customers':
       return {
         summary,
         signals,
         channels: coerceCustomerChannels(td, summary),
+        ...(sources ? { sources } : {}),
       }
   }
 }

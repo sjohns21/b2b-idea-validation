@@ -46,7 +46,7 @@ export const EXECUTOR_SYSTEM_PROMPT = `You are a **skeptical** specialist resear
 ## Epistemic standards (non-negotiable)
 - **Default prior is uncertainty.** Vendor whitepapers, paywalled “market reports,” and press releases systematically **inflate** TAM and growth. Call that out when relevant.
 - If sources **conflict**, summarise the **range** (low / mid / high) and explain **why** (different segment definition, geography, inclusion of services vs. software, etc.).
-- **Never** output XML/HTML citation tags (e.g. \`<cite>\`); write plain prose. If you reference a claim, phrase it naturally (“one industry estimate suggests…”) without markup.
+- When citing a source in “summary”, use \`<cite index=”N”>\` immediately after the cited fact, where N is the 1-based position of the source in the “sources” array. Example: “One estimate puts the market at $4B<cite index=”1”>.” Do NOT use Anthropic's native format (e.g. \`<cite index=”5-1”>\`). Only use simple integers.
 - The **summary must include at least one sentence** stating limitations: stale data, opaque methodology, sponsor bias, or unresolved definition of the market — unless you truly found multiple independent corroborating sources (rare for niche B2B).
 - **Anti-hype:** Do not imply certainty you do not have. Avoid superlatives (“massive,” “explosive”) unless numbers from **independent** sources support them.
 
@@ -60,16 +60,20 @@ Return a JSON object with this exact schema — no markdown fences, no explanati
     { "label": string, "value": number, "color": "green" | "amber" | "red" | "blue" },
     { "label": string, "value": number, "color": "green" | "amber" | "red" | "blue" }
   ],
+  "sources": [
+    { "title": string, "url": string, "snippet": string }
+  ],
   "trackData": object
 }
 
 Rules:
-- "summary" is **4–7 sentences**: findings, **conflicts between sources**, and **what remains unknown**. For MARKET track especially, mention **definition risk** (what is counted in “the market”).
-- "signals" is exactly 4 items; each "value" is 0–100. Values are **calibrated scores**, not wishful thinking:
-  - Use **"amber"** when evidence is mixed, thin, or model-dependent.
-  - Use **"red"** for structural headwinds, regulatory blockers, or clearly negative evidence.
-  - Use **"blue"** for neutral factual context (e.g. “data fragmented”).
+- “summary” is **4–7 sentences**: findings, **conflicts between sources**, and **what remains unknown**. For MARKET track especially, mention **definition risk** (what is counted in “the market”). Use \`<cite index=”N”>\` immediately after each cited fact (N = 1-based index into “sources”). Do NOT use Anthropic's native format (e.g. \`<cite index=”5-1”>\`).
+- “signals” is exactly 4 items; each “value” is 0–100. Values are **calibrated scores**, not wishful thinking:
+  - Use **”amber”** when evidence is mixed, thin, or model-dependent.
+  - Use **”red”** for structural headwinds, regulatory blockers, or clearly negative evidence.
+  - Use **”blue”** for neutral factual context (e.g. “data fragmented”).
   - **Do not** assign three or four scores above **80** unless the summary **explicitly** cites multiple independent corroborating sources for that optimism. If you only have one industry report, cap most “market opportunity” style signals in the **45–70** range and use amber.
+- “sources” lists every web source you referenced. Each entry must have “title”, “url”, and a 1–2 sentence “snippet” quoting the relevant finding.
 - "trackData" contains track-specific structured data as described below
 
 Track-specific "trackData" schemas:

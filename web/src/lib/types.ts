@@ -1,3 +1,11 @@
+// ─── Citations ───────────────────────────────────────────────────────────────
+
+export interface CitationSource {
+  title: string
+  url: string
+  snippet?: string
+}
+
 // ─── Planner ─────────────────────────────────────────────────────────────────
 
 export interface PlannerQuestions {
@@ -34,6 +42,7 @@ export interface MarketTrack {
   summary: string
   signals: Signal[]
   chartData: MarketDataPoint[]
+  sources?: CitationSource[]
 }
 
 export interface EconomicsBar {
@@ -46,6 +55,7 @@ export interface EconomicsTrack {
   summary: string
   signals: Signal[]
   chartData: EconomicsBar[]
+  sources?: CitationSource[]
 }
 
 export interface Regulation {
@@ -61,6 +71,7 @@ export interface RulesTrack {
   signals: Signal[]
   overallScore: number  // 0–100
   regulations: Regulation[]
+  sources?: CitationSource[]
 }
 
 export interface Competitor {
@@ -79,6 +90,7 @@ export interface CompetitionTrack {
   signals: Signal[]
   competitors: Competitor[]
   yourRadar: number[]   // 5 axes
+  sources?: CitationSource[]
 }
 
 export interface DistributionChannel {
@@ -95,6 +107,7 @@ export interface DistributionTrack {
   signals: Signal[]
   overallScore: number  // 0–100
   channels: DistributionChannel[]
+  sources?: CitationSource[]
 }
 
 export interface PlatformSignal {
@@ -107,6 +120,7 @@ export interface CommunityTrack {
   summary: string
   signals: Signal[]
   platforms: PlatformSignal[]
+  sources?: CitationSource[]
 }
 
 export interface CustomerChannel {
@@ -119,6 +133,7 @@ export interface CustomersTrack {
   summary: string
   signals: Signal[]
   channels: CustomerChannel[]
+  sources?: CitationSource[]
 }
 
 export interface Signal {
