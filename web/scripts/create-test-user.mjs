@@ -2,11 +2,41 @@
  * Register a test user against InsForge (same endpoint as the sign-up form).
  *
  * Usage (from web/):
- *   node --env-file=.env.local ./scripts/create-test-user.mjs
- *   node --env-file=.env.local ./scripts/create-test-user.mjs you@example.com 'your-password' 'Your Name'
+ *   node ./scripts/create-test-user.mjs
+ *   node ./scripts/create-test-user.mjs you@example.com 'your-password' 'Your Name'
+ *   npm run create-test-user
  *
- * Requires INSFORGE_ANON_KEY. Uses NEXT_PUBLIC_INSFORGE_URL or http://localhost:7130.
+ * Loads web/.env.local automatically (no Node --env-file required). You can still export vars in the shell.
  */
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+function loadDotenvFile(filePath) {
+  if (!fs.existsSync(filePath)) return
+  const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '')
+  for (const line of raw.split('\n')) {
+    const t = line.trim()
+    if (!t || t.startsWith('#')) continue
+    const eq = t.indexOf('=')
+    if (eq === -1) continue
+    const key = t.slice(0, eq).trim()
+    let value = t.slice(eq + 1).trim()
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1)
+    }
+    if (key && process.env[key] === undefined) process.env[key] = value
+  }
+}
+
+loadDotenvFile(path.join(__dirname, '..', '.env.local'))
+loadDotenvFile(path.join(__dirname, '..', '.env'))
 
 const baseUrl = (
   process.env.NEXT_PUBLIC_INSFORGE_URL ||
@@ -21,9 +51,17 @@ const password = process.argv[3] || 'testpass123'
 const name = process.argv[4] || 'Test User'
 
 if (!anonKey) {
+  const tried = path.join(__dirname, '..', '.env.local')
+  const exists = fs.existsSync(tried)
+  const empty = exists && fs.statSync(tried).size === 0
   console.error(
-    'Missing INSFORGE_ANON_KEY. Create web/.env.local from web/.env.example, then run:\n' +
-      '  cd web && node --env-file=.env.local ./scripts/create-test-user.mjs'
+    'Missing INSFORGE_ANON_KEY after loading web/.env.local.\n' +
+      (empty
+        ? 'Your web/.env.local file is empty on disk — save the file in the editor, then run again.\n'
+        : !exists
+          ? `No file at ${tried} — create it from web/.env.example and add INSFORGE_ANON_KEY.\n`
+          : `Check that ${tried} has a line: INSFORGE_ANON_KEY=... (no quotes needed).\n`) +
+      'From the web folder (prompt should end in .../web %):  node ./scripts/create-test-user.mjs'
   )
   process.exit(1)
 }
