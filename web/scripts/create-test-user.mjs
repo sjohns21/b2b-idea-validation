@@ -74,14 +74,27 @@ const body = {
   redirectTo: `${appUrl}/sign-in`,
 }
 
-const res = await fetch(url, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${anonKey}`,
-  },
-  body: JSON.stringify(body),
-})
+let res
+try {
+  res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${anonKey}`,
+    },
+    body: JSON.stringify(body),
+  })
+} catch (e) {
+  const code = e && typeof e === 'object' && 'cause' in e && e.cause && typeof e.cause === 'object' && 'code' in e.cause ? e.cause.code : ''
+  if (code === 'ECONNREFUSED' || /ECONNREFUSED/i.test(String(e))) {
+    console.error(
+      `Cannot connect to InsForge at ${baseUrl} (connection refused).\n` +
+        'Start the InsForge backend locally, or set NEXT_PUBLIC_INSFORGE_URL in web/.env.local to your hosted API URL.'
+    )
+    process.exit(1)
+  }
+  throw e
+}
 
 const text = await res.text()
 let parsed
