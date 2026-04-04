@@ -1,10 +1,10 @@
 /**
  * Register a test user against InsForge (same endpoint as the sign-up form).
  *
- * Usage (from web/):
- *   node ./scripts/create-test-user.mjs
- *   node ./scripts/create-test-user.mjs you@example.com 'your-password' 'Your Name'
- *   npm run create-test-user
+ * Usage:
+ *   From web/:  node ./scripts/create-test-user.mjs
+ *   From repo root:  node scripts/create-test-user.mjs
+ *   npm run create-test-user   (from web/)
  *
  * Loads web/.env.local automatically (no Node --env-file required). You can still export vars in the shell.
  */
@@ -61,7 +61,7 @@ if (!anonKey) {
         : !exists
           ? `No file at ${tried} — create it from web/.env.example and add INSFORGE_ANON_KEY.\n`
           : `Check that ${tried} has a line: INSFORGE_ANON_KEY=... (no quotes needed).\n`) +
-      'From the web folder (prompt should end in .../web %):  node ./scripts/create-test-user.mjs'
+      'Run:  node scripts/create-test-user.mjs  (repo root)  or  node ./scripts/create-test-user.mjs  (inside web/)'
   )
   process.exit(1)
 }
