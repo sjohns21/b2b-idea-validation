@@ -1,4 +1,14 @@
-import type { PlannerOutput } from '@/lib/types'
+import type { PlannerOutput, PlannerQuestions } from '@/lib/types'
+
+const TRACK_QUESTION_ROWS: { key: keyof PlannerQuestions; label: string }[] = [
+  { key: 'market', label: 'Market' },
+  { key: 'economics', label: 'Economics' },
+  { key: 'rules', label: 'Rules' },
+  { key: 'competition', label: 'Competition' },
+  { key: 'distribution', label: 'Distribution' },
+  { key: 'community', label: 'Community' },
+  { key: 'customers', label: 'Customers' },
+]
 
 const TAG_COLORS: Record<string, string> = {
   physical: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
@@ -18,6 +28,16 @@ function Tag({ label }: { label: string }) {
 }
 
 export default function PlannerCard({ output }: { output: PlannerOutput }) {
+  const qs = output.questions
+  const tailoredQuestionRows =
+    qs == null
+      ? []
+      : TRACK_QUESTION_ROWS.map(({ key, label }) => ({
+          key,
+          label,
+          text: qs[key]?.trim() ?? '',
+        })).filter((r) => r.text.length > 0)
+
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-5">
       <div className="flex items-center justify-between">
@@ -66,6 +86,29 @@ export default function PlannerCard({ output }: { output: PlannerOutput }) {
           ))}
         </div>
       </div>
+
+      {/* Tailored questions — fed to Stage 2 executor per track */}
+      {tailoredQuestionRows.length > 0 && (
+        <div className="border-t border-zinc-800 pt-5">
+          <div className="mb-3">
+            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Tailored research questions</p>
+            <p className="text-xs text-zinc-500 mt-1">
+              One sceptical, falsifiable question per track—these anchor Stage 2.
+            </p>
+          </div>
+          <ul className="space-y-3">
+            {tailoredQuestionRows.map(({ key, label, text }) => (
+              <li
+                key={key}
+                className="flex gap-3 text-sm rounded-xl bg-zinc-800/40 border border-zinc-800/80 px-3.5 py-3"
+              >
+                <span className="shrink-0 w-24 text-xs font-medium text-brand-text pt-0.5">{label}</span>
+                <p className="text-zinc-200 leading-snug">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
