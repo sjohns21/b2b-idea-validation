@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition, useEffect, useCallback, useRef } from 'react'
-import type { PipelineState, TrackName, PlannerOutput, ExecutorOutput, SynthesiserOutput } from '@/lib/types'
+import type {
+  PipelineState, TrackName, PlannerOutput, ExecutorOutput, SynthesiserOutput, ValidationIteration,
+} from '@/lib/types'
 import { EXAMPLE_IDEAS } from '@/lib/demo'
 import PlannerCard from '@/components/stages/PlannerCard'
 import ExecutorCard from '@/components/stages/ExecutorCard'
@@ -26,15 +28,19 @@ interface SessionMeta {
   updated_at: string
 }
 
+interface LegacySessionData {
+  planner?: PlannerOutput
+  executor?: ExecutorOutput
+  synthesiser?: SynthesiserOutput
+}
+
 interface SessionFull {
   id: string
   idea: string
-  pipeline_state: {
-    planner?: PlannerOutput
-    executor?: ExecutorOutput
-    synthesiser?: SynthesiserOutput
-  }
+  pipeline_state: LegacySessionData | { iterations: ValidationIteration[] }
 }
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
 
 async function post<T>(path: string, body: unknown, timeoutMs: number): Promise<T> {
   const res = await fetch(path, {
@@ -58,6 +64,21 @@ async function patch(path: string, body: unknown): Promise<void> {
   })
 }
 
+/** Build the idea string passed to planner/executor when refining */
+function buildRefinedIdea(originalIdea: string, refinement: string, prev: SynthesiserOutput): string {
+  return `Original idea: ${originalIdea}
+
+Previous analysis summary:
+Verdict: ${prev.verdict}
+Reason: ${prev.verdict_reason}
+Key risks: ${prev.risks.join(' | ')}
+Key unknowns: ${prev.unknowns.join(' | ')}
+
+Refinement / new direction to explore: ${refinement}
+
+Re-evaluate the idea with this refinement in mind. Build on the previous findings where still valid, but update your analysis to reflect the new direction.`
+}
+
 function verdictBadge(verdict: string | null) {
   if (!verdict) return null
   const styles: Record<string, string> = {
@@ -77,21 +98,30 @@ function formatDate(iso: string) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
+// ─── component ───────────────────────────────────────────────────────────────
+
 export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
   const [idea, setIdea] = useState('')
   const [pipeline, setPipeline] = useState<PipelineState>(INITIAL_STATE)
   const [, startTransition] = useTransition()
   const [running, setRunning] = useState(false)
 
+  // Iteration history
+  const [iterations, setIterations] = useState<ValidationIteration[]>([])
+  const [activeIteration, setActiveIteration] = useState<number | null>(null) // null = live view
+  const [refinement, setRefinement] = useState('')
+
   // Session persistence
   const [sessionId, setSessionId] = useState<string | null>(null)
   const sessionIdRef = useRef<string | null>(null)
+  const iterationsRef = useRef<ValidationIteration[]>([])
   const [sessions, setSessions] = useState<SessionMeta[]>([])
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [loadingSession, setLoadingSession] = useState<string | null>(null)
 
-  // Keep ref in sync so save callbacks can read the latest sessionId
+  // Keep refs in sync
   useEffect(() => { sessionIdRef.current = sessionId }, [sessionId])
+  useEffect(() => { iterationsRef.current = iterations }, [iterations])
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -102,30 +132,34 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
 
   useEffect(() => { fetchSessions() }, [fetchSessions])
 
-  async function createSession(ideaText: string, state: { planner?: PlannerOutput }): Promise<string | null> {
+  // ── session persistence helpers ──────────────────────────────────────────
+
+  async function createSession(ideaText: string, firstIteration: ValidationIteration): Promise<string | null> {
     try {
       const res = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idea: ideaText, pipeline_state: state, verdict: null }),
+        body: JSON.stringify({
+          idea: ideaText,
+          pipeline_state: { iterations: [firstIteration] },
+          verdict: firstIteration.synthesiser?.verdict ?? null,
+        }),
       })
-      if (res.ok) {
-        const { id } = await res.json()
-        return id as string
-      }
+      if (res.ok) return ((await res.json()) as { id: string }).id
     } catch { /* ignore */ }
     return null
   }
 
-  async function saveSession(
-    id: string,
-    state: { planner?: PlannerOutput; executor?: ExecutorOutput; synthesiser?: SynthesiserOutput },
-    verdict?: string | null,
-  ) {
+  async function updateSession(id: string, updatedIterations: ValidationIteration[], verdict?: string | null) {
     try {
-      await patch(`/api/sessions/${id}`, { pipeline_state: state, verdict: verdict ?? null })
+      await patch(`/api/sessions/${id}`, {
+        pipeline_state: { iterations: updatedIterations },
+        verdict: verdict ?? null,
+      })
     } catch { /* ignore */ }
   }
+
+  // ── load a session from the sidebar ─────────────────────────────────────
 
   async function loadSession(session: SessionMeta) {
     setLoadingSession(session.id)
@@ -133,21 +167,42 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
       const res = await fetch(`/api/sessions/${session.id}`)
       if (!res.ok) return
       const full: SessionFull = await res.json()
-      const { planner, executor, synthesiser } = full.pipeline_state ?? {}
+      const state = full.pipeline_state
+
+      let iters: ValidationIteration[]
+
+      if ('iterations' in state && Array.isArray(state.iterations) && state.iterations.length > 0) {
+        iters = state.iterations
+      } else {
+        // Legacy single-run format
+        const legacy = state as LegacySessionData
+        if (!legacy.planner) return
+        iters = [{
+          refinement: null,
+          planner: legacy.planner,
+          executor: legacy.executor ?? {},
+          synthesiser: legacy.synthesiser ?? null,
+          createdAt: full.pipeline_state as unknown as string ?? new Date().toISOString(),
+        }]
+      }
+
+      const latest = iters[iters.length - 1]
 
       setIdea(full.idea)
       setSessionId(full.id)
       sessionIdRef.current = full.id
-
+      setIterations(iters)
+      iterationsRef.current = iters
+      setActiveIteration(null) // show live (= latest)
       setPipeline({
-        plannerStatus: planner ? 'done' : 'idle',
-        plannerOutput: planner ?? null,
+        plannerStatus: latest.planner ? 'done' : 'idle',
+        plannerOutput: latest.planner ?? null,
         trackStatuses: Object.fromEntries(
-          TRACK_NAMES.map((t) => [t, executor?.[t] ? 'done' : 'idle'])
+          TRACK_NAMES.map((t) => [t, latest.executor?.[t] ? 'done' : 'idle'])
         ) as PipelineState['trackStatuses'],
-        executorOutput: executor ?? {},
-        synthesiserStatus: synthesiser ? 'done' : 'idle',
-        synthesiserOutput: synthesiser ?? null,
+        executorOutput: latest.executor ?? {},
+        synthesiserStatus: latest.synthesiser ? 'done' : 'idle',
+        synthesiserOutput: latest.synthesiser ?? null,
         error: null,
       })
       setSidebarOpen(false)
@@ -155,30 +210,26 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
     setLoadingSession(null)
   }
 
-  async function runValidation(text: string) {
+  // ── core pipeline runner ─────────────────────────────────────────────────
+
+  async function runValidation(ideaText: string, refinementText: string | null, prevSynth: SynthesiserOutput | null) {
+    const effectiveIdea = refinementText && prevSynth
+      ? buildRefinedIdea(ideaText, refinementText, prevSynth)
+      : ideaText
+
     // Stage 1 — Planner
     setPipeline((s) => ({ ...s, plannerStatus: 'loading' }))
 
     let planner: PlannerOutput
     try {
-      planner = await post<PlannerOutput>('/api/validate/planner', { idea: text }, 30_000)
+      planner = await post<PlannerOutput>('/api/validate/planner', { idea: effectiveIdea }, 30_000)
       setPipeline((s) => ({ ...s, plannerStatus: 'done', plannerOutput: planner }))
     } catch (err) {
-      setPipeline((s) => ({
-        ...s,
-        plannerStatus: 'error',
-        error: err instanceof Error ? err.message : 'Planner failed',
-      }))
+      setPipeline((s) => ({ ...s, plannerStatus: 'error', error: err instanceof Error ? err.message : 'Planner failed' }))
       return
     }
 
-    // Create session after planner succeeds
-    const id = await createSession(text, { planner })
-    setSessionId(id)
-    sessionIdRef.current = id
-    if (id) fetchSessions()
-
-    // Stage 2 — Executor (all 7 tracks in parallel)
+    // Stage 2 — Executor
     setPipeline((s) => ({
       ...s,
       trackStatuses: Object.fromEntries(TRACK_NAMES.map((t) => [t, 'loading'])) as PipelineState['trackStatuses'],
@@ -186,11 +237,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
 
     const trackResults = await Promise.allSettled(
       TRACK_NAMES.map(async (track) => {
-        const data = await post(
-          '/api/validate/executor',
-          { idea: text, track, question: planner.questions[track] },
-          90_000,
-        )
+        const data = await post('/api/validate/executor', { idea: effectiveIdea, track, question: planner.questions[track] }, 90_000)
         setPipeline((s) => ({
           ...s,
           trackStatuses: { ...s.trackStatuses, [track]: 'done' },
@@ -200,58 +247,52 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
       }),
     )
 
-    // Mark failed tracks as error
     TRACK_NAMES.forEach((track, i) => {
       if (trackResults[i].status === 'rejected') {
-        setPipeline((s) => ({
-          ...s,
-          trackStatuses: { ...s.trackStatuses, [track]: 'error' },
-        }))
+        setPipeline((s) => ({ ...s, trackStatuses: { ...s.trackStatuses, [track]: 'error' } }))
       }
     })
 
-    // Build executor payload for synthesiser from successful tracks
     const executorOutput: ExecutorOutput = {}
     TRACK_NAMES.forEach((track, i) => {
       const result = trackResults[i]
-      if (result.status === 'fulfilled') {
-        (executorOutput as Record<string, unknown>)[track] = result.value
-      }
+      if (result.status === 'fulfilled') (executorOutput as Record<string, unknown>)[track] = result.value
     })
-
-    // Save after executor
-    if (sessionIdRef.current) {
-      await saveSession(sessionIdRef.current, { planner, executor: executorOutput })
-    }
 
     // Stage 3 — Synthesiser
     setPipeline((s) => ({ ...s, synthesiserStatus: 'loading' }))
 
+    let synth: SynthesiserOutput | null = null
     try {
-      const synth = await post<SynthesiserOutput>(
-        '/api/validate/synthesiser',
-        { idea: text, planner, executor: executorOutput },
-        60_000,
-      )
+      synth = await post<SynthesiserOutput>('/api/validate/synthesiser', { idea: effectiveIdea, planner, executor: executorOutput }, 60_000)
       setPipeline((s) => ({ ...s, synthesiserStatus: 'done', synthesiserOutput: synth }))
-
-      // Final save with synthesiser
-      if (sessionIdRef.current) {
-        await saveSession(sessionIdRef.current, { planner, executor: executorOutput, synthesiser: synth }, synth.verdict)
-        fetchSessions()
-      }
     } catch (err) {
-      setPipeline((s) => ({
-        ...s,
-        synthesiserStatus: 'error',
-        error: err instanceof Error ? err.message : 'Synthesiser failed',
-      }))
-      // Save partial state even on synthesiser error
-      if (sessionIdRef.current) {
-        await saveSession(sessionIdRef.current, { planner, executor: executorOutput })
-        fetchSessions()
-      }
+      setPipeline((s) => ({ ...s, synthesiserStatus: 'error', error: err instanceof Error ? err.message : 'Synthesiser failed' }))
     }
+
+    // Save iteration
+    const newIteration: ValidationIteration = {
+      refinement: refinementText,
+      planner,
+      executor: executorOutput,
+      synthesiser: synth,
+      createdAt: new Date().toISOString(),
+    }
+
+    const newIterations = [...iterationsRef.current, newIteration]
+    setIterations(newIterations)
+    iterationsRef.current = newIterations
+    setActiveIteration(null) // stay on live view
+
+    if (!sessionIdRef.current) {
+      // First run — create session
+      const id = await createSession(ideaText, newIteration)
+      setSessionId(id)
+      sessionIdRef.current = id
+    } else {
+      await updateSession(sessionIdRef.current, newIterations, synth?.verdict ?? null)
+    }
+    fetchSessions()
   }
 
   function handleRun() {
@@ -259,13 +300,52 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
     setRunning(true)
     setSessionId(null)
     sessionIdRef.current = null
+    setIterations([])
+    iterationsRef.current = []
+    setActiveIteration(null)
     setPipeline(INITIAL_STATE)
+    setRefinement('')
     startTransition(() => {
-      runValidation(idea.trim()).finally(() => setRunning(false))
+      runValidation(idea.trim(), null, null).finally(() => setRunning(false))
     })
   }
 
-  const hasStarted = pipeline.plannerStatus !== 'idle'
+  function handleRefine() {
+    if (!refinement.trim() || running) return
+    const latestSynth = iterations[iterations.length - 1]?.synthesiser ?? null
+    setRunning(true)
+    setActiveIteration(null)
+    setPipeline(INITIAL_STATE)
+    startTransition(() => {
+      runValidation(idea.trim(), refinement.trim(), latestSynth).finally(() => {
+        setRunning(false)
+        setRefinement('')
+      })
+    })
+  }
+
+  // ── derived display state ────────────────────────────────────────────────
+
+  // When user selects a past iteration, show its frozen state instead of live pipeline
+  const displayPipeline: PipelineState = activeIteration !== null
+    ? (() => {
+        const iter = iterations[activeIteration]
+        return {
+          plannerStatus: 'done',
+          plannerOutput: iter.planner,
+          trackStatuses: Object.fromEntries(TRACK_NAMES.map((t) => [t, iter.executor?.[t] ? 'done' : 'idle'])) as PipelineState['trackStatuses'],
+          executorOutput: iter.executor,
+          synthesiserStatus: iter.synthesiser ? 'done' : 'idle',
+          synthesiserOutput: iter.synthesiser,
+          error: null,
+        }
+      })()
+    : pipeline
+
+  const hasStarted = displayPipeline.plannerStatus !== 'idle'
+  const latestSynthesisDone = iterations.length > 0 && iterations[iterations.length - 1].synthesiser !== null
+  const viewingLatest = activeIteration === null
+  const showRefinement = latestSynthesisDone && viewingLatest && !running
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -273,9 +353,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
       <header className="border-b border-zinc-800 px-6 h-16 flex items-center justify-between shrink-0">
         <span className="font-semibold tracking-tight">ValidateAI</span>
         <div className="flex items-center gap-4">
-          {userEmail && (
-            <span className="text-xs text-zinc-500 hidden sm:block">{userEmail}</span>
-          )}
+          {userEmail && <span className="text-xs text-zinc-500 hidden sm:block">{userEmail}</span>}
           <button
             onClick={() => { setSidebarOpen((o) => !o); if (!sidebarOpen) fetchSessions() }}
             className="text-xs text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-500 px-3 py-1.5 rounded-lg transition-colors"
@@ -311,9 +389,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                           {verdictBadge(s.verdict)}
                         </div>
                         <span className="text-[10px] text-zinc-600">{formatDate(s.updated_at)}</span>
-                        {loadingSession === s.id && (
-                          <span className="text-[10px] text-violet-400 block mt-1">Loading…</span>
-                        )}
+                        {loadingSession === s.id && <span className="text-[10px] text-violet-400 block mt-1">Loading…</span>}
                       </button>
                     </li>
                   ))}
@@ -341,18 +417,15 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                 onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRun()}
                 placeholder="Describe your business idea… e.g. 'A Slack plugin that surfaces past decisions inline so remote teams stop re-litigating old choices.'"
                 rows={hasStarted ? 2 : 4}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 resize-none transition-all"
+                disabled={running}
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 resize-none transition-all disabled:opacity-50"
               />
 
-              {/* Example chips */}
               {!hasStarted && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   {EXAMPLE_IDEAS.map((ex) => (
-                    <button
-                      key={ex.label}
-                      onClick={() => setIdea(ex.idea)}
-                      className="text-xs text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 px-3 py-1.5 rounded-full transition-colors"
-                    >
+                    <button key={ex.label} onClick={() => setIdea(ex.idea)}
+                      className="text-xs text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 px-3 py-1.5 rounded-full transition-colors">
                       {ex.label}
                     </button>
                   ))}
@@ -362,26 +435,18 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
               <div className="flex items-center justify-between mt-3">
                 {hasStarted && (
                   <button
-                    onClick={() => { setPipeline(INITIAL_STATE); setIdea(''); setSessionId(null); sessionIdRef.current = null }}
+                    onClick={() => { setPipeline(INITIAL_STATE); setIdea(''); setSessionId(null); sessionIdRef.current = null; setIterations([]); iterationsRef.current = []; setActiveIteration(null); setRefinement('') }}
                     className="text-xs text-zinc-500 hover:text-white transition-colors"
                   >
                     ← New idea
                   </button>
                 )}
                 <div className={hasStarted ? '' : 'w-full flex justify-end'}>
-                  <button
-                    onClick={handleRun}
-                    disabled={!idea.trim() || running}
-                    className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
-                  >
-                    {running ? (
-                      <>
-                        <span className="w-2 h-2 rounded-full bg-white/60 animate-pulse" />
-                        Running…
-                      </>
-                    ) : (
-                      'Run validation ↗'
-                    )}
+                  <button onClick={handleRun} disabled={!idea.trim() || running}
+                    className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors">
+                    {running && iterations.length === 0 ? (
+                      <><span className="w-2 h-2 rounded-full bg-white/60 animate-pulse" />Running…</>
+                    ) : 'Run validation ↗'}
                   </button>
                 </div>
               </div>
@@ -392,41 +457,109 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
           {hasStarted && (
             <div className="flex-1 px-6 pb-12">
               <div className="mx-auto max-w-4xl space-y-5">
+
+                {/* Iteration switcher */}
+                {iterations.length > 1 && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-zinc-500">Iterations:</span>
+                    {iterations.map((iter, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setActiveIteration(i === iterations.length - 1 ? null : i)}
+                        className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
+                          (i === iterations.length - 1 && viewingLatest) || activeIteration === i
+                            ? 'border-violet-500 bg-violet-500/20 text-violet-300'
+                            : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                        }`}
+                      >
+                        v{i + 1}
+                        {iter.refinement && <span className="ml-1 opacity-60">↺</span>}
+                      </button>
+                    ))}
+                    {!viewingLatest && (
+                      <span className="text-[10px] text-zinc-600 ml-1">
+                        Viewing v{activeIteration! + 1} — <button onClick={() => setActiveIteration(null)} className="text-violet-400 hover:text-violet-300">jump to latest</button>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Refinement label for non-first iterations */}
+                {viewingLatest && iterations.length > 1 && (
+                  <div className="text-xs text-zinc-500 border-l-2 border-zinc-700 pl-3">
+                    Refinement: <span className="text-zinc-300 italic">&ldquo;{iterations[iterations.length - 1].refinement}&rdquo;</span>
+                  </div>
+                )}
+                {!viewingLatest && iterations[activeIteration!]?.refinement && (
+                  <div className="text-xs text-zinc-500 border-l-2 border-zinc-700 pl-3">
+                    Refinement: <span className="text-zinc-300 italic">&ldquo;{iterations[activeIteration!].refinement}&rdquo;</span>
+                  </div>
+                )}
+
                 {/* Planner */}
-                {pipeline.plannerStatus === 'loading' && (
+                {displayPipeline.plannerStatus === 'loading' && (
                   <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center gap-2 text-sm text-zinc-500">
                     <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                     Classifying idea…
                   </div>
                 )}
-                {pipeline.plannerStatus === 'error' && (
+                {displayPipeline.plannerStatus === 'error' && (
                   <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-6 text-sm text-red-400">
-                    Could not classify idea. {pipeline.error}
+                    Could not classify idea. {displayPipeline.error}
                   </div>
                 )}
-                {pipeline.plannerStatus === 'done' && pipeline.plannerOutput && (
-                  <PlannerCard output={pipeline.plannerOutput} />
+                {displayPipeline.plannerStatus === 'done' && displayPipeline.plannerOutput && (
+                  <PlannerCard output={displayPipeline.plannerOutput} />
                 )}
 
                 {/* Executor */}
-                {Object.values(pipeline.trackStatuses).some((s) => s !== 'idle') && (
-                  <ExecutorCard output={pipeline.executorOutput} statuses={pipeline.trackStatuses} />
+                {Object.values(displayPipeline.trackStatuses).some((s) => s !== 'idle') && (
+                  <ExecutorCard output={displayPipeline.executorOutput} statuses={displayPipeline.trackStatuses} />
                 )}
 
                 {/* Synthesiser */}
-                {pipeline.synthesiserStatus === 'loading' && (
+                {displayPipeline.synthesiserStatus === 'loading' && (
                   <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center gap-2 text-sm text-zinc-500">
                     <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                     Synthesising results…
                   </div>
                 )}
-                {pipeline.synthesiserStatus === 'error' && (
+                {displayPipeline.synthesiserStatus === 'error' && (
                   <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-6 text-sm text-red-400">
-                    Could not synthesise results. {pipeline.error}
+                    Could not synthesise results. {displayPipeline.error}
                   </div>
                 )}
-                {pipeline.synthesiserStatus === 'done' && pipeline.synthesiserOutput && (
-                  <SynthesiserCard output={pipeline.synthesiserOutput} />
+                {displayPipeline.synthesiserStatus === 'done' && displayPipeline.synthesiserOutput && (
+                  <SynthesiserCard output={displayPipeline.synthesiserOutput} />
+                )}
+
+                {/* Refinement input */}
+                {showRefinement && (
+                  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
+                    <div>
+                      <p className="text-sm font-semibold text-white mb-0.5">Refine this analysis</p>
+                      <p className="text-xs text-zinc-500">Suggest a new direction, constraint, or assumption change — the full pipeline will rerun with your feedback in context.</p>
+                    </div>
+                    <textarea
+                      value={refinement}
+                      onChange={(e) => setRefinement(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRefine()}
+                      placeholder="e.g. 'What if we targeted SMBs only?' or 'Assume we have a $1M seed budget.'"
+                      rows={2}
+                      className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 resize-none"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        onClick={handleRefine}
+                        disabled={!refinement.trim() || running}
+                        className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+                      >
+                        {running ? (
+                          <><span className="w-2 h-2 rounded-full bg-white/60 animate-pulse" />Refining…</>
+                        ) : 'Refine ↺'}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
