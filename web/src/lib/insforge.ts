@@ -1,9 +1,24 @@
 import { createClient } from '@insforge/sdk'
 import { cookies } from 'next/headers'
 
+/**
+ * Next.js server code uses Node fetch. `localhost` often resolves to ::1 while InsForge
+ * may listen on IPv4 only, which surfaces as "fetch failed". Prefer 127.0.0.1 for local dev.
+ */
+function insforgeBaseUrlForServer(): string {
+  const raw = process.env.NEXT_PUBLIC_INSFORGE_URL ?? ''
+  try {
+    const u = new URL(raw)
+    if (u.hostname === 'localhost') u.hostname = '127.0.0.1'
+    return u.toString().replace(/\/$/, '')
+  } catch {
+    return raw.replace(/\/$/, '')
+  }
+}
+
 export function createServerClient(accessToken?: string) {
   return createClient({
-    baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL!,
+    baseUrl: insforgeBaseUrlForServer(),
     anonKey: process.env.INSFORGE_ANON_KEY!,
     isServerMode: true,
     edgeFunctionToken: accessToken,

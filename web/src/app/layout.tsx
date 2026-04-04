@@ -5,9 +5,9 @@ import './globals.css'
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 
 export const metadata: Metadata = {
-  title: 'ValidateAI — Validate your business idea with AI',
+  title: 'ValidateAI — Idea validation workspace',
   description:
-    'AI-powered market research and customer discovery for startup founders. Assess market relevance, identify potential users, and find early customers through Reddit and niche communities.',
+    'Frame and test business ideas with an InsForge-backed planner: classification, core components, assumptions, and tailored research questions.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
