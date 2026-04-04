@@ -16,7 +16,10 @@ function parse(text: string): Part[] {
   let last = 0
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
-    if (m.index > last) parts.push({ type: 'text', content: text.slice(last, m.index), indices: [] })
+    if (m.index > last) {
+      const seg = text.slice(last, m.index).replace(/<\/cite>/gi, '')
+      if (seg) parts.push({ type: 'text', content: seg, indices: [] })
+    }
     const indices = m[1].split(',').map((s) => {
       const seg = s.trim().split('-')
       return parseInt(seg[seg.length - 1], 10)
