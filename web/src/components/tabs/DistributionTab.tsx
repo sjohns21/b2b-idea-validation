@@ -1,5 +1,6 @@
 import type { DistributionTrack } from '@/lib/types'
 import Signals from '@/components/ui/Signals'
+import CitedText from '@/components/ui/CitedText'
 
 const COST_STYLE = {
   low:  'bg-green-500/20 text-green-400',
@@ -17,7 +18,7 @@ export default function DistributionTab({ data }: { data: DistributionTrack }) {
   const scoreColor = data.overallScore >= 70 ? '#22c55e' : data.overallScore >= 45 ? '#f59e0b' : '#ef4444'
   return (
     <div className="space-y-5">
-      <p className="text-sm text-zinc-300 leading-relaxed">{data.summary}</p>
+      <CitedText text={data.summary} sources={data.sources ?? []} />
       <Signals signals={data.signals} />
 
       <div className="pt-2 space-y-4">

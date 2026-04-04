@@ -1,5 +1,6 @@
 import type { RulesTrack } from '@/lib/types'
 import Signals from '@/components/ui/Signals'
+import CitedText from '@/components/ui/CitedText'
 
 const SENTIMENT_COLOR = { positive: '#22c55e', neutral: '#a1a1aa', negative: '#ef4444' }
 const SENTIMENT_LABEL = { positive: '✓', neutral: '–', negative: '✕' }
@@ -20,7 +21,7 @@ function ScoreArc({ score }: { score: number }) {
 export default function RulesTab({ data }: { data: RulesTrack }) {
   return (
     <div className="space-y-5">
-      <p className="text-sm text-zinc-300 leading-relaxed">{data.summary}</p>
+      <CitedText text={data.summary} sources={data.sources ?? []} />
       <Signals signals={data.signals} />
       <div className="pt-2 space-y-4">
         <div className="p-3 bg-zinc-800/60 rounded-xl">

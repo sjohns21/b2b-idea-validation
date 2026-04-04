@@ -1,11 +1,12 @@
 import type { CommunityTrack } from '@/lib/types'
 import BarChart from '@/components/charts/BarChart'
 import Signals from '@/components/ui/Signals'
+import CitedText from '@/components/ui/CitedText'
 
 export default function CommunityTab({ data }: { data: CommunityTrack }) {
   return (
     <div className="space-y-5">
-      <p className="text-sm text-zinc-300 leading-relaxed">{data.summary}</p>
+      <CitedText text={data.summary} sources={data.sources ?? []} />
       <Signals signals={data.signals} />
       <div className="pt-2 space-y-3">
         <BarChart mode="community" data={data.platforms} colorRamp="teal" />

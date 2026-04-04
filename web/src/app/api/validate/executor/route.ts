@@ -21,26 +21,27 @@ function stripFences(text: string): string {
 interface ExecutorResponse {
   summary: string
   signals: { label: string; value: number; color: 'green' | 'amber' | 'red' | 'blue' }[]
+  sources?: { title: string; url: string; snippet?: string }[]
   trackData: Record<string, unknown>
 }
 
 function mapToTrack(track: TrackName, raw: ExecutorResponse) {
-  const { summary, signals, trackData } = raw
+  const { summary, signals, sources, trackData } = raw
   switch (track) {
     case 'market':
-      return { summary, signals, chartData: trackData.chartData } as MarketTrack
+      return { summary, signals, sources, chartData: trackData.chartData } as MarketTrack
     case 'economics':
-      return { summary, signals, chartData: trackData.chartData } as EconomicsTrack
+      return { summary, signals, sources, chartData: trackData.chartData } as EconomicsTrack
     case 'rules':
-      return { summary, signals, overallScore: trackData.overallScore, regulations: trackData.regulations } as RulesTrack
+      return { summary, signals, sources, overallScore: trackData.overallScore, regulations: trackData.regulations } as RulesTrack
     case 'competition':
-      return { summary, signals, competitors: trackData.competitors, yourRadar: trackData.yourRadar } as CompetitionTrack
+      return { summary, signals, sources, competitors: trackData.competitors, yourRadar: trackData.yourRadar } as CompetitionTrack
     case 'distribution':
-      return { summary, signals, overallScore: trackData.overallScore, channels: trackData.channels } as DistributionTrack
+      return { summary, signals, sources, overallScore: trackData.overallScore, channels: trackData.channels } as DistributionTrack
     case 'community':
-      return { summary, signals, platforms: trackData.platforms } as CommunityTrack
+      return { summary, signals, sources, platforms: trackData.platforms } as CommunityTrack
     case 'customers':
-      return { summary, signals, channels: trackData.channels } as CustomersTrack
+      return { summary, signals, sources, channels: trackData.channels } as CustomersTrack
   }
 }
 

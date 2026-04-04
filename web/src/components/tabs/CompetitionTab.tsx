@@ -1,6 +1,7 @@
 import type { CompetitionTrack } from '@/lib/types'
 import RadarChart from '@/components/charts/RadarChart'
 import Signals from '@/components/ui/Signals'
+import CitedText from '@/components/ui/CitedText'
 
 const THREAT_STYLE = {
   high: 'bg-red-500/20 text-red-400 border border-red-500/30',
@@ -17,7 +18,7 @@ export default function CompetitionTab({ data }: { data: CompetitionTrack }) {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-zinc-300 leading-relaxed">{data.summary}</p>
+      <CitedText text={data.summary} sources={data.sources ?? []} />
       <Signals signals={data.signals} />
 
       {/* Competitor table */}

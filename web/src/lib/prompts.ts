@@ -50,13 +50,19 @@ Return a JSON object with this exact schema — no markdown fences, no explanati
     { "label": string, "value": number, "color": "green" | "amber" | "red" | "blue" },
     { "label": string, "value": number, "color": "green" | "amber" | "red" | "blue" }
   ],
+  "sources": [
+    { "title": string, "url": string, "snippet": string }
+  ],
   "trackData": object
 }
 
 Rules:
 - "summary" is 3–5 sentences of prose summarising your research findings for this track
+- When citing a source in "summary", use <cite index="N"> immediately after the cited fact, where N is the 1-based position of the source in the "sources" array. Example: "The market is worth $4B<cite index="1">."
+- Do NOT use Anthropic's native citation format (e.g. <cite index="5-1">). Only use simple integers.
 - "signals" is exactly 4 items; each "value" is 0–100 representing signal strength or score
 - "color" is "green" for positive/strong signals, "amber" for moderate/uncertain, "red" for negative/weak, "blue" for neutral/informational
+- "sources" lists every web source you referenced. Each entry must have "title", "url", and a 1–2 sentence "snippet" quoting the relevant finding.
 - "trackData" contains track-specific structured data as described below
 
 Track-specific "trackData" schemas:
