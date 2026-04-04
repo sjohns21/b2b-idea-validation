@@ -45,12 +45,25 @@ export async function consumePkceVerifier(): Promise<string | undefined> {
   return value
 }
 
-export async function getServerUser() {
+export async function getAccessToken(): Promise<string | null> {
   const store = await cookies()
-  const accessToken = store.get(ACCESS_COOKIE)?.value
+  return store.get(ACCESS_COOKIE)?.value ?? null
+}
+
+export async function getServerUser() {
+  const accessToken = await getAccessToken()
   if (!accessToken) return null
   const insforge = createServerClient(accessToken)
   const { data, error } = await insforge.auth.getCurrentUser()
   if (error || !data?.user) return null
   return data.user
+}
+
+export async function getServerUserWithToken() {
+  const accessToken = await getAccessToken()
+  if (!accessToken) return null
+  const insforge = createServerClient(accessToken)
+  const { data, error } = await insforge.auth.getCurrentUser()
+  if (error || !data?.user) return null
+  return { user: data.user, accessToken, client: insforge }
 }
