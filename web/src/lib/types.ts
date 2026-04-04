@@ -194,3 +194,13 @@ export interface PipelineState {
   synthesiserOutput: SynthesiserOutput | null
   error: string | null
 }
+
+// ─── Iterations ───────────────────────────────────────────────────────────────
+
+export interface ValidationIteration {
+  refinement: string | null   // null for the initial run
+  planner: PlannerOutput
+  executor: ExecutorOutput
+  synthesiser: SynthesiserOutput | null
+  createdAt: string
+}
