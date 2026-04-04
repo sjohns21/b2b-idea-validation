@@ -99,6 +99,42 @@ function formatDate(iso: string) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
+type ChatMessage =
+  | { kind: 'user-thesis'; text: string }
+  | { kind: 'user-refinement'; text: string }
+  | { kind: 'assistant'; verdict: SynthesiserOutput['verdict']; reason: string }
+  | { kind: 'assistant-loading' }
+
+function buildChatMessages(
+  hasStarted: boolean,
+  idea: string,
+  iterations: ValidationIteration[],
+): ChatMessage[] {
+  const out: ChatMessage[] = []
+  if (hasStarted && idea.trim()) {
+    out.push({ kind: 'user-thesis', text: idea.trim() })
+  }
+  for (const iter of iterations) {
+    if (iter.refinement?.trim()) {
+      out.push({ kind: 'user-refinement', text: iter.refinement.trim() })
+    }
+    if (iter.synthesiser) {
+      out.push({
+        kind: 'assistant',
+        verdict: iter.synthesiser.verdict,
+        reason: iter.synthesiser.verdict_reason,
+      })
+    }
+  }
+  return out
+}
+
+function verdictAccent(verdict: SynthesiserOutput['verdict']) {
+  if (verdict === 'GO') return 'text-green-400 border-green-500/25 bg-green-500/10'
+  if (verdict === 'NO-GO') return 'text-red-400 border-red-500/25 bg-red-500/10'
+  return 'text-amber-400 border-amber-500/25 bg-amber-500/10'
+}
+
 // ─── component ───────────────────────────────────────────────────────────────
 
 export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
@@ -111,11 +147,13 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
   const [iterations, setIterations] = useState<ValidationIteration[]>([])
   const [activeIteration, setActiveIteration] = useState<number | null>(null) // null = live view
   const [refinement, setRefinement] = useState('')
+  const [pendingRefinement, setPendingRefinement] = useState<string | null>(null)
 
   // Session persistence
   const [sessionId, setSessionId] = useState<string | null>(null)
   const sessionIdRef = useRef<string | null>(null)
   const iterationsRef = useRef<ValidationIteration[]>([])
+  const chatEndRef = useRef<HTMLDivElement>(null)
   const [sessions, setSessions] = useState<SessionMeta[]>([])
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [loadingSession, setLoadingSession] = useState<string | null>(null)
@@ -207,6 +245,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
         error: null,
       })
       setSidebarOpen(false)
+      setPendingRefinement(null)
     } catch { /* ignore */ }
     setLoadingSession(null)
   }
@@ -299,6 +338,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
   function handleRun() {
     if (!idea.trim() || running) return
     setRunning(true)
+    setPendingRefinement(null)
     setSessionId(null)
     sessionIdRef.current = null
     setIterations([])
@@ -314,13 +354,16 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
   function handleRefine() {
     if (!refinement.trim() || running) return
     const latestSynth = iterations[iterations.length - 1]?.synthesiser ?? null
+    const text = refinement.trim()
+    setPendingRefinement(text)
     setRunning(true)
     setActiveIteration(null)
     setPipeline(INITIAL_STATE)
+    setRefinement('')
     startTransition(() => {
-      runValidation(idea.trim(), refinement.trim(), latestSynth).finally(() => {
+      runValidation(idea.trim(), text, latestSynth).finally(() => {
         setRunning(false)
-        setRefinement('')
+        setPendingRefinement(null)
       })
     })
   }
@@ -347,9 +390,38 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
   const latestSynthesisDone = iterations.length > 0 && iterations[iterations.length - 1].synthesiser !== null
   const viewingLatest = activeIteration === null
   const showRefinement = latestSynthesisDone && viewingLatest && !running
+  const committedToRun = iterations.length > 0 || pipeline.plannerStatus !== 'idle'
+
+  const chatMessages: ChatMessage[] = (() => {
+    const base = buildChatMessages(committedToRun && !!idea.trim(), idea, iterations)
+    const out = [...base]
+    if (pendingRefinement?.trim()) {
+      out.push({ kind: 'user-refinement', text: pendingRefinement.trim() })
+    }
+    if (running && viewingLatest) {
+      out.push({ kind: 'assistant-loading' })
+    }
+    return out
+  })()
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [chatMessages.length, running, pendingRefinement, idea, iterations.length])
+
+  function resetWorkspace() {
+    setPipeline(INITIAL_STATE)
+    setIdea('')
+    setSessionId(null)
+    sessionIdRef.current = null
+    setIterations([])
+    iterationsRef.current = []
+    setActiveIteration(null)
+    setRefinement('')
+    setPendingRefinement(null)
+  }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-zinc-950">
       {/* Header */}
       <header className="border-b border-zinc-800 px-6 h-16 flex items-center justify-between shrink-0">
         <BrandLogo size="md" href="/" />
@@ -364,10 +436,10 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Sessions sidebar */}
         {sidebarOpen && (
-          <aside className="w-72 shrink-0 border-r border-zinc-800 overflow-y-auto bg-zinc-950">
+          <aside className="w-72 shrink-0 border-r border-zinc-800 overflow-y-auto bg-zinc-950 min-h-0">
             <div className="p-4">
               <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">Past sessions</h2>
               {sessions.length === 0 ? (
@@ -402,56 +474,110 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
           </aside>
         )}
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col overflow-y-auto">
-          {/* Input area */}
-          <div className={`px-6 transition-all duration-500 ${hasStarted ? 'pt-6 pb-4' : 'pt-16 pb-8'}`}>
-            <div className="mx-auto max-w-2xl">
-              {!hasStarted && (
-                <div className="text-center mb-6">
-                  <h1 className="text-2xl font-semibold tracking-tight mb-2">New diligence run</h1>
-                  <p className="text-sm text-zinc-400">
-                    Describe your thesis. ap13 runs market, economics, rules, competition, distribution, community, and
-                    customer tracks in one coordinated diligence pass.
-                  </p>
-                </div>
+        {/* Thread (left) + results (right) — min-h-0 so right scroll does not stretch left past viewport */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+          <aside className="flex min-h-0 w-full flex-col border-b border-zinc-800 bg-zinc-950 max-h-[42vh] md:max-h-none md:h-full md:w-[380px] md:max-w-[42vw] md:shrink-0 md:self-stretch md:border-b-0 md:border-r">
+            <div className="px-4 py-3 border-b border-zinc-800 flex items-start justify-between gap-2 shrink-0">
+              <div>
+                <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Diligence thread</p>
+                <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+                  Thesis and follow-ups; each reply reruns the full stack with context.
+                </p>
+              </div>
+              {committedToRun && (
+                <button
+                  type="button"
+                  onClick={resetWorkspace}
+                  className="text-[11px] text-zinc-500 hover:text-white shrink-0"
+                >
+                  New idea
+                </button>
               )}
+            </div>
 
-              <textarea
-                value={idea}
-                onChange={(e) => setIdea(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRun()}
-                placeholder="Describe your business idea… e.g. 'A Slack plugin that surfaces past decisions inline so remote teams stop re-litigating old choices.'"
-                rows={hasStarted ? 2 : 4}
-                disabled={running}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-brand resize-none transition-all disabled:opacity-50"
-              />
-
-              {!hasStarted && (
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {EXAMPLE_IDEAS.map((ex) => (
-                    <button key={ex.label} onClick={() => setIdea(ex.idea)}
-                      className="text-xs text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 px-3 py-1.5 rounded-full transition-colors">
-                      {ex.label}
-                    </button>
-                  ))}
-                </div>
+            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-0">
+              {!committedToRun && (
+                <p className="text-xs text-zinc-500 leading-relaxed">
+                  Describe your thesis below, then run diligence. You will see each verdict here, and you can keep the
+                  conversation going with refinements.
+                </p>
               )}
+              {chatMessages.map((msg, i) => {
+                if (msg.kind === 'user-thesis') {
+                  return (
+                    <div key={`m-${i}-thesis`} className="flex justify-end">
+                      <div className="max-w-[min(100%,20rem)] rounded-2xl rounded-br-md bg-zinc-800 border border-zinc-700 px-3.5 py-2.5">
+                        <p className="text-[10px] uppercase tracking-wide text-zinc-500 mb-1">Thesis</p>
+                        <p className="text-sm text-zinc-100 leading-snug whitespace-pre-wrap">{msg.text}</p>
+                      </div>
+                    </div>
+                  )
+                }
+                if (msg.kind === 'user-refinement') {
+                  return (
+                    <div key={`m-${i}-ref`} className="flex justify-end">
+                      <div className="max-w-[min(100%,20rem)] rounded-2xl rounded-br-md bg-zinc-800 border border-brand-ring/40 px-3.5 py-2.5">
+                        <p className="text-[10px] uppercase tracking-wide text-brand-text/90 mb-1">Refinement</p>
+                        <p className="text-sm text-zinc-100 leading-snug whitespace-pre-wrap">{msg.text}</p>
+                      </div>
+                    </div>
+                  )
+                }
+                if (msg.kind === 'assistant') {
+                  return (
+                    <div key={`m-${i}-asst`} className="flex justify-start">
+                      <div
+                        className={`max-w-[min(100%,22rem)] rounded-2xl rounded-bl-md border px-3.5 py-2.5 ${verdictAccent(msg.verdict)}`}
+                      >
+                        <p className="text-[10px] uppercase tracking-wide opacity-90 mb-1">
+                          ap13 · {msg.verdict}
+                        </p>
+                        <p className="text-sm text-zinc-100 leading-snug">{msg.reason}</p>
+                      </div>
+                    </div>
+                  )
+                }
+                return (
+                  <div key={`m-${i}-load`} className="flex justify-start">
+                    <div className="rounded-2xl rounded-bl-md border border-zinc-700 bg-zinc-900/80 px-3.5 py-2.5 text-sm text-zinc-500 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-brand animate-pulse shrink-0" />
+                      Running diligence…
+                    </div>
+                  </div>
+                )
+              })}
+              <div ref={chatEndRef} className="h-px shrink-0" aria-hidden />
+            </div>
 
-              <div className="flex items-center justify-between mt-3">
-                {hasStarted && (
+            <div className="sticky bottom-0 z-10 shrink-0 border-t border-zinc-800 bg-zinc-950 p-4 shadow-[0_-12px_32px_rgba(0,0,0,0.45)] space-y-3 md:static md:shadow-none">
+              {!committedToRun ? (
+                <>
+                  <textarea
+                    value={idea}
+                    onChange={(e) => setIdea(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRun()}
+                    placeholder="Describe your business idea… e.g. 'A Slack plugin that surfaces past decisions inline so remote teams stop re-litigating old choices.'"
+                    rows={4}
+                    disabled={running}
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-brand resize-none transition-all disabled:opacity-50"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    {EXAMPLE_IDEAS.map((ex) => (
+                      <button
+                        key={ex.label}
+                        type="button"
+                        onClick={() => setIdea(ex.idea)}
+                        className="text-xs text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 px-2.5 py-1 rounded-full transition-colors"
+                      >
+                        {ex.label}
+                      </button>
+                    ))}
+                  </div>
                   <button
-                    onClick={() => { setPipeline(INITIAL_STATE); setIdea(''); setSessionId(null); sessionIdRef.current = null; setIterations([]); iterationsRef.current = []; setActiveIteration(null); setRefinement('') }}
-                    className="text-xs text-zinc-500 hover:text-white transition-colors"
-                  >
-                    ← New idea
-                  </button>
-                )}
-                <div className={hasStarted ? '' : 'w-full flex justify-end'}>
-                  <button
+                    type="button"
                     onClick={handleRun}
                     disabled={!idea.trim() || running}
-                    className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-brand text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-brand text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
                   >
                     {running && iterations.length === 0 ? (
                       <>
@@ -459,132 +585,141 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                         Running…
                       </>
                     ) : (
-                      'Run diligence ↗'
+                      <>
+                        Run diligence
+                        <span aria-hidden="true">↗</span>
+                      </>
                     )}
                   </button>
+                </>
+              ) : showRefinement ? (
+                <>
+                  <p className="text-xs font-medium text-zinc-300">Refine this analysis</p>
+                  <p className="text-[11px] text-zinc-500 leading-snug">
+                    New direction, constraint, or assumption — the full pipeline reruns with prior context.
+                  </p>
+                  <textarea
+                    value={refinement}
+                    onChange={(e) => setRefinement(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRefine()}
+                    placeholder="e.g. 'What if we targeted SMBs only?' or 'Assume we have a $1M seed budget.'"
+                    rows={3}
+                    disabled={running}
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-brand resize-none disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRefine}
+                    disabled={!refinement.trim() || running}
+                    className="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-brand text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+                  >
+                    {running ? (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-white/70 animate-pulse" />
+                        Refining…
+                      </>
+                    ) : (
+                      <>
+                        Send refinement
+                        <span aria-hidden="true">↺</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              ) : running ? (
+                <p className="text-xs text-zinc-500">Diligence in progress — watch the thread and results.</p>
+              ) : !viewingLatest ? (
+                <p className="text-xs text-zinc-500">
+                  Viewing an earlier round — use &ldquo;jump to latest&rdquo; on the right to continue the thread.
+                </p>
+              ) : (
+                <p className="text-xs text-zinc-500">When this run completes, you can send another refinement here.</p>
+              )}
+            </div>
+          </aside>
+
+          <div className="flex-1 flex flex-col overflow-y-auto min-h-0">
+            {!committedToRun && (
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <p className="text-sm font-medium text-zinc-400 mb-1">Results workspace</p>
+                <p className="text-xs text-zinc-600 max-w-xs leading-relaxed">
+                  Planner, seven research tracks, and synthesis will show here after your first run.
+                </p>
+              </div>
+            )}
+            {hasStarted && (
+              <div className="flex-1 px-4 sm:px-6 py-6 pb-12">
+                <div className="mx-auto max-w-4xl space-y-5">
+                  {iterations.length > 1 && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-zinc-500">Iterations:</span>
+                      {iterations.map((iter, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setActiveIteration(i === iterations.length - 1 ? null : i)}
+                          className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
+                            (i === iterations.length - 1 && viewingLatest) || activeIteration === i
+                              ? 'border-brand bg-brand-muted text-brand-text'
+                              : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                          }`}
+                        >
+                          v{i + 1}
+                          {iter.refinement && <span className="ml-1 opacity-60">↺</span>}
+                        </button>
+                      ))}
+                      {!viewingLatest && (
+                        <span className="text-[10px] text-zinc-600 ml-1">
+                          Viewing v{activeIteration! + 1} —{' '}
+                          <button
+                            type="button"
+                            onClick={() => setActiveIteration(null)}
+                            className="text-brand-text hover:text-brand"
+                          >
+                            jump to latest
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {displayPipeline.plannerStatus === 'loading' && (
+                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center gap-2 text-sm text-zinc-500">
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                      Classifying idea…
+                    </div>
+                  )}
+                  {displayPipeline.plannerStatus === 'error' && (
+                    <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-6 text-sm text-red-400">
+                      Could not classify idea. {displayPipeline.error}
+                    </div>
+                  )}
+                  {displayPipeline.plannerStatus === 'done' && displayPipeline.plannerOutput && (
+                    <PlannerCard output={displayPipeline.plannerOutput} />
+                  )}
+
+                  {Object.values(displayPipeline.trackStatuses).some((s) => s !== 'idle') && (
+                    <ExecutorCard output={displayPipeline.executorOutput} statuses={displayPipeline.trackStatuses} />
+                  )}
+
+                  {displayPipeline.synthesiserStatus === 'loading' && (
+                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center gap-2 text-sm text-zinc-500">
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                      Synthesising results…
+                    </div>
+                  )}
+                  {displayPipeline.synthesiserStatus === 'error' && (
+                    <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-6 text-sm text-red-400">
+                      Could not synthesise results. {displayPipeline.error}
+                    </div>
+                  )}
+                  {displayPipeline.synthesiserStatus === 'done' && displayPipeline.synthesiserOutput && (
+                    <SynthesiserCard output={displayPipeline.synthesiserOutput} />
+                  )}
                 </div>
               </div>
-            </div>
+            )}
           </div>
-
-          {/* Pipeline stages */}
-          {hasStarted && (
-            <div className="flex-1 px-6 pb-12">
-              <div className="mx-auto max-w-4xl space-y-5">
-
-                {/* Iteration switcher */}
-                {iterations.length > 1 && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs text-zinc-500">Iterations:</span>
-                    {iterations.map((iter, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setActiveIteration(i === iterations.length - 1 ? null : i)}
-                        className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
-                          (i === iterations.length - 1 && viewingLatest) || activeIteration === i
-                            ? 'border-brand bg-brand-muted text-brand-text'
-                            : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
-                        }`}
-                      >
-                        v{i + 1}
-                        {iter.refinement && <span className="ml-1 opacity-60">↺</span>}
-                      </button>
-                    ))}
-                    {!viewingLatest && (
-                      <span className="text-[10px] text-zinc-600 ml-1">
-                        Viewing v{activeIteration! + 1} —{' '}
-                        <button
-                          type="button"
-                          onClick={() => setActiveIteration(null)}
-                          className="text-brand-text hover:text-brand"
-                        >
-                          jump to latest
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {/* Refinement label for non-first iterations */}
-                {viewingLatest && iterations.length > 1 && (
-                  <div className="text-xs text-zinc-500 border-l-2 border-zinc-700 pl-3">
-                    Refinement: <span className="text-zinc-300 italic">&ldquo;{iterations[iterations.length - 1].refinement}&rdquo;</span>
-                  </div>
-                )}
-                {!viewingLatest && iterations[activeIteration!]?.refinement && (
-                  <div className="text-xs text-zinc-500 border-l-2 border-zinc-700 pl-3">
-                    Refinement: <span className="text-zinc-300 italic">&ldquo;{iterations[activeIteration!].refinement}&rdquo;</span>
-                  </div>
-                )}
-
-                {/* Planner */}
-                {displayPipeline.plannerStatus === 'loading' && (
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center gap-2 text-sm text-zinc-500">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                    Classifying idea…
-                  </div>
-                )}
-                {displayPipeline.plannerStatus === 'error' && (
-                  <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-6 text-sm text-red-400">
-                    Could not classify idea. {displayPipeline.error}
-                  </div>
-                )}
-                {displayPipeline.plannerStatus === 'done' && displayPipeline.plannerOutput && (
-                  <PlannerCard output={displayPipeline.plannerOutput} />
-                )}
-
-                {/* Executor */}
-                {Object.values(displayPipeline.trackStatuses).some((s) => s !== 'idle') && (
-                  <ExecutorCard output={displayPipeline.executorOutput} statuses={displayPipeline.trackStatuses} />
-                )}
-
-                {/* Synthesiser */}
-                {displayPipeline.synthesiserStatus === 'loading' && (
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex items-center gap-2 text-sm text-zinc-500">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                    Synthesising results…
-                  </div>
-                )}
-                {displayPipeline.synthesiserStatus === 'error' && (
-                  <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-6 text-sm text-red-400">
-                    Could not synthesise results. {displayPipeline.error}
-                  </div>
-                )}
-                {displayPipeline.synthesiserStatus === 'done' && displayPipeline.synthesiserOutput && (
-                  <SynthesiserCard output={displayPipeline.synthesiserOutput} />
-                )}
-
-                {/* Refinement input */}
-                {showRefinement && (
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
-                    <div>
-                      <p className="text-sm font-semibold text-white mb-0.5">Refine this analysis</p>
-                      <p className="text-xs text-zinc-500">Suggest a new direction, constraint, or assumption change — the full pipeline will rerun with your feedback in context.</p>
-                    </div>
-                    <textarea
-                      value={refinement}
-                      onChange={(e) => setRefinement(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRefine()}
-                      placeholder="e.g. 'What if we targeted SMBs only?' or 'Assume we have a $1M seed budget.'"
-                      rows={2}
-                      className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-brand resize-none"
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        onClick={handleRefine}
-                        disabled={!refinement.trim() || running}
-                        className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-brand text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
-                      >
-                        {running ? (
-                          <><span className="w-2 h-2 rounded-full bg-white/60 animate-pulse" />Refining…</>
-                        ) : 'Refine ↺'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>
