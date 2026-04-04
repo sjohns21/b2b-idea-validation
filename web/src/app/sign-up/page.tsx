@@ -1,11 +1,9 @@
 'use client'
 
-import { useActionState, useTransition } from 'react'
+import { useTransition } from 'react'
 import Link from 'next/link'
 import BrandLogo from '@/components/BrandLogo'
-import { signUpAction, verifyEmailAction, resendVerificationAction, initiateOAuthAction } from '@/lib/actions'
-
-type State = Awaited<ReturnType<typeof signUpAction>>
+import { initiateOAuthAction } from '@/lib/actions'
 
 
 function GoogleIcon() {
@@ -20,83 +18,12 @@ function GoogleIcon() {
 }
 
 export default function SignUpPage() {
-  const [signUpState, signUpDispatch, isSignUpPending] = useActionState(signUpAction, null)
-  const [verifyState, verifyDispatch, isVerifyPending] = useActionState(verifyEmailAction, null)
-  const [resendState, resendDispatch, isResendPending] = useActionState(resendVerificationAction, null)
   const [isOAuthPending, startOAuth] = useTransition()
-
-  const verifiedEmail =
-    signUpState && 'requireVerification' in signUpState && signUpState.requireVerification
-      ? signUpState.email
-      : null
 
   function handleOAuth(provider: string) {
     startOAuth(async () => {
       await initiateOAuthAction(provider)
     })
-  }
-
-  if (verifiedEmail) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="w-full max-w-sm">
-          <div className="text-center mb-8">
-            <div className="text-3xl mb-3">📬</div>
-            <h1 className="text-2xl font-bold">Check your email</h1>
-            <p className="text-zinc-400 text-sm mt-2">
-              We sent a 6-digit code to <span className="text-white font-medium">{verifiedEmail}</span>
-            </p>
-          </div>
-
-          <form action={verifyDispatch} className="space-y-4">
-            <input type="hidden" name="email" value={verifiedEmail} />
-            <div>
-              <label htmlFor="otp" className="block text-sm font-medium text-zinc-300 mb-1.5">
-                Verification code
-              </label>
-              <input
-                id="otp"
-                name="otp"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="123456"
-                required
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand text-center text-xl tracking-widest"
-              />
-            </div>
-
-            {verifyState && !verifyState.success && (
-              <p className="text-sm text-red-400">{verifyState.error}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={isVerifyPending}
-              className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-semibold py-2.5 rounded-xl transition-colors"
-            >
-              {isVerifyPending ? 'Verifying…' : 'Verify email'}
-            </button>
-          </form>
-
-          <div className="mt-4 text-center">
-            <form action={resendDispatch} className="inline">
-              <input type="hidden" name="email" value={verifiedEmail} />
-              <button
-                type="submit"
-                disabled={isResendPending}
-                className="text-sm text-zinc-400 hover:text-white disabled:opacity-50 transition-colors"
-              >
-                {isResendPending ? 'Sending…' : "Didn't get it? Resend"}
-              </button>
-            </form>
-            {resendState?.success && (
-              <p className="text-xs text-green-400 mt-1">Code resent!</p>
-            )}
-          </div>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -110,81 +37,15 @@ export default function SignUpPage() {
           <p className="text-zinc-400 text-sm mt-1">Start running idea diligence with ap13.</p>
         </div>
 
-        {/* OAuth buttons */}
-        <div className="space-y-2.5 mb-6">
-          <button
-            type="button"
-            onClick={() => handleOAuth('google')}
-            disabled={isOAuthPending}
-            className="w-full flex items-center justify-center gap-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium py-2.5 rounded-xl transition-colors"
-          >
-            <GoogleIcon />
-            Continue with Google
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex-1 h-px bg-zinc-800" />
-          <span className="text-xs text-zinc-500">or</span>
-          <div className="flex-1 h-px bg-zinc-800" />
-        </div>
-
-        <form action={signUpDispatch} className="space-y-4">
-          <div>
-            <label htmlFor="name" className="block text-sm font-medium text-zinc-300 mb-1.5">
-              Name
-            </label>
-            <input
-              id="name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              placeholder="Jane Doe"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
-            />
-          </div>
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-zinc-300 mb-1.5">
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              placeholder="jane@startup.com"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-zinc-300 mb-1.5">
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={6}
-              placeholder="Min. 6 characters"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
-            />
-          </div>
-
-          {signUpState && !signUpState.success && (
-            <p className="text-sm text-red-400">{signUpState.error}</p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isSignUpPending}
-            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-semibold py-2.5 rounded-xl transition-colors"
-          >
-            {isSignUpPending ? 'Creating account…' : 'Create account'}
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={() => handleOAuth('google')}
+          disabled={isOAuthPending}
+          className="w-full flex items-center justify-center gap-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium py-2.5 rounded-xl transition-colors"
+        >
+          <GoogleIcon />
+          {isOAuthPending ? 'Redirecting…' : 'Continue with Google'}
+        </button>
 
         <p className="text-center text-sm text-zinc-500 mt-6">
           Already have an account?{' '}

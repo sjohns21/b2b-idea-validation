@@ -1,9 +1,9 @@
 'use client'
 
-import { useActionState, useTransition } from 'react'
+import { useTransition } from 'react'
 import Link from 'next/link'
 import BrandLogo from '@/components/BrandLogo'
-import { signInAction, initiateOAuthAction } from '@/lib/actions'
+import { initiateOAuthAction } from '@/lib/actions'
 
 
 function GoogleIcon() {
@@ -18,7 +18,6 @@ function GoogleIcon() {
 }
 
 export default function SignInPage() {
-  const [state, dispatch, isPending] = useActionState(signInAction, null)
   const [isOAuthPending, startOAuth] = useTransition()
 
   function handleOAuth(provider: string) {
@@ -38,72 +37,15 @@ export default function SignInPage() {
           <p className="text-zinc-400 text-sm mt-1">Sign in to your account.</p>
         </div>
 
-        {/* OAuth buttons */}
-        <div className="space-y-2.5 mb-6">
-          <button
-            type="button"
-            onClick={() => handleOAuth('google')}
-            disabled={isOAuthPending}
-            className="w-full flex items-center justify-center gap-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium py-2.5 rounded-xl transition-colors"
-          >
-            <GoogleIcon />
-            Continue with Google
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex-1 h-px bg-zinc-800" />
-          <span className="text-xs text-zinc-500">or</span>
-          <div className="flex-1 h-px bg-zinc-800" />
-        </div>
-
-        <form action={dispatch} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-zinc-300 mb-1.5">
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              placeholder="jane@startup.com"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
-            />
-          </div>
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="password" className="block text-sm font-medium text-zinc-300">
-                Password
-              </label>
-              <Link href="/forgot-password" className="text-xs text-zinc-500 hover:text-brand-text transition-colors">
-                Forgot password?
-              </Link>
-            </div>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              placeholder="Your password"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
-            />
-          </div>
-
-          {state && !state.success && (
-            <p className="text-sm text-red-400">{state.error}</p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-semibold py-2.5 rounded-xl transition-colors"
-          >
-            {isPending ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={() => handleOAuth('google')}
+          disabled={isOAuthPending}
+          className="w-full flex items-center justify-center gap-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium py-2.5 rounded-xl transition-colors"
+        >
+          <GoogleIcon />
+          {isOAuthPending ? 'Redirecting…' : 'Continue with Google'}
+        </button>
 
         <p className="text-center text-sm text-zinc-500 mt-6">
           Don&apos;t have an account?{' '}
