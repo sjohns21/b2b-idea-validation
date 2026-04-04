@@ -43,7 +43,7 @@ const steps = [
   {
     number: '02',
     title: 'ap13 runs discovery',
-    description: 'Market sizing, economics, rules, competition, distribution, community, and customers—in parallel.',
+    description: 'Market sizing, economics, rules, competition, distribution, community, and customers—one orchestrated workflow.',
   },
   {
     number: '03',
@@ -86,7 +86,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl">
             <span className="inline-flex items-center gap-2 text-xs font-medium text-brand-text border border-brand-ring bg-brand-muted px-3 py-1 rounded-full mb-8 tracking-wide uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
-              Parallel idea diligence
+              Full-coverage diligence
             </span>
             <h1 className="text-5xl md:text-6xl font-semibold tracking-[-0.03em] leading-[1.08] mb-6">
               Stress-test your thesis{' '}
@@ -95,8 +95,8 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="text-lg text-zinc-400 leading-relaxed mb-10 max-w-xl mx-auto">
-              ap13 runs market, economics, competitive, and customer research in parallel—so you decide with evidence,
-              not optimism.
+              ap13 covers market, economics, competition, distribution, community, and customers in one structured run—so
+              you decide with evidence, not optimism.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
@@ -196,7 +196,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-5xl">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">Depth you would not run by hand</h2>
-              <p className="text-zinc-400">ap13 orchestrates the full diligence stack—parallel, sceptical, and structured.</p>
+              <p className="text-zinc-400">ap13 orchestrates the full diligence stack—rigorous, sceptical, and ready to brief your team.</p>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {features.map((f) => (

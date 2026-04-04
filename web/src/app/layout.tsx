@@ -12,7 +12,7 @@ const ap13Mono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'ap13 — Idea diligence before you build',
   description:
-    'ap13 runs parallel market, economics, competitive, and customer research so founders stress-test ideas with evidence—not optimism.',
+    'ap13 delivers full-coverage market, economics, competitive, and customer research so founders stress-test ideas with evidence—not optimism.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

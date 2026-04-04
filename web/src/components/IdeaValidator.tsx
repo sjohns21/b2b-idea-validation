@@ -179,7 +179,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
     sessionIdRef.current = id
     if (id) fetchSessions()
 
-    // Stage 2 — Executor (all 7 tracks in parallel)
+    // Stage 2 — Executor (all 7 tracks)
     setPipeline((s) => ({
       ...s,
       trackStatuses: Object.fromEntries(TRACK_NAMES.map((t) => [t, 'loading'])) as PipelineState['trackStatuses'],
@@ -334,7 +334,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                   <h1 className="text-2xl font-semibold tracking-tight mb-2">New diligence run</h1>
                   <p className="text-sm text-zinc-400">
                     Describe your thesis. ap13 runs market, economics, rules, competition, distribution, community, and
-                    customer tracks in parallel.
+                    customer tracks in one coordinated diligence pass.
                   </p>
                 </div>
               )}
