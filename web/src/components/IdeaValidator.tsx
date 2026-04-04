@@ -5,6 +5,7 @@ import type {
   PipelineState, TrackName, PlannerOutput, ExecutorOutput, SynthesiserOutput, ValidationIteration,
 } from '@/lib/types'
 import { EXAMPLE_IDEAS } from '@/lib/demo'
+import { signOutAction } from '@/lib/actions'
 import BrandLogo from '@/components/BrandLogo'
 import PlannerCard from '@/components/stages/PlannerCard'
 import ExecutorCard from '@/components/stages/ExecutorCard'
@@ -361,6 +362,11 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
           >
             Sessions {sessions.length > 0 && <span className="text-zinc-500">({sessions.length})</span>}
           </button>
+          <form action={signOutAction}>
+            <button type="submit" className="text-xs text-zinc-500 hover:text-white transition-colors">
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
 
