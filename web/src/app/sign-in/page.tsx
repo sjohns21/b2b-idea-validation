@@ -2,6 +2,7 @@
 
 import { useActionState, useTransition } from 'react'
 import Link from 'next/link'
+import BrandLogo from '@/components/BrandLogo'
 import { signInAction, initiateOAuthAction } from '@/lib/actions'
 
 function GitHubIcon() {
@@ -37,7 +38,9 @@ export default function SignInPage() {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="text-lg font-semibold tracking-tight">ValidateAI</Link>
+          <div className="flex justify-center">
+            <BrandLogo size="md" />
+          </div>
           <h1 className="text-2xl font-bold mt-6">Welcome back</h1>
           <p className="text-zinc-400 text-sm mt-1">Sign in to your account.</p>
         </div>
@@ -82,7 +85,7 @@ export default function SignInPage() {
               autoComplete="email"
               required
               placeholder="jane@startup.com"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
             />
           </div>
           <div>
@@ -90,7 +93,7 @@ export default function SignInPage() {
               <label htmlFor="password" className="block text-sm font-medium text-zinc-300">
                 Password
               </label>
-              <Link href="/forgot-password" className="text-xs text-zinc-500 hover:text-violet-400 transition-colors">
+              <Link href="/forgot-password" className="text-xs text-zinc-500 hover:text-brand-text transition-colors">
                 Forgot password?
               </Link>
             </div>
@@ -101,7 +104,7 @@ export default function SignInPage() {
               autoComplete="current-password"
               required
               placeholder="Your password"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
             />
           </div>
 
@@ -112,7 +115,7 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition-colors"
+            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-semibold py-2.5 rounded-xl transition-colors"
           >
             {isPending ? 'Signing in…' : 'Sign in'}
           </button>
@@ -120,7 +123,7 @@ export default function SignInPage() {
 
         <p className="text-center text-sm text-zinc-500 mt-6">
           Don&apos;t have an account?{' '}
-          <Link href="/sign-up" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link href="/sign-up" className="text-brand-text hover:text-brand transition-colors">
             Sign up free
           </Link>
         </p>

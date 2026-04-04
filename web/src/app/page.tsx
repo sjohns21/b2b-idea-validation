@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import BrandLogo from '@/components/BrandLogo'
 
 const features = [
   {
@@ -41,8 +42,8 @@ const steps = [
   },
   {
     number: '02',
-    title: 'AI runs the discovery',
-    description: 'Market sizing, persona mapping, competitor analysis, and community signal — all automated.',
+    title: 'ap13 runs discovery',
+    description: 'Market sizing, economics, rules, competition, distribution, community, and customers—one orchestrated workflow.',
   },
   {
     number: '03',
@@ -55,9 +56,9 @@ export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-full">
       {/* Navbar */}
-      <header className="fixed top-0 inset-x-0 z-50 border-b border-zinc-800/60 bg-zinc-950/80 backdrop-blur-sm">
+      <header className="fixed top-0 inset-x-0 z-50 border-b border-zinc-800/60 bg-zinc-950/85 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-6 h-16 flex items-center justify-between">
-          <span className="font-semibold text-lg tracking-tight">ValidateAI</span>
+          <BrandLogo size="md" />
           <nav className="hidden md:flex items-center gap-8 text-sm text-zinc-400">
             <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
             <a href="#features" className="hover:text-white transition-colors">Features</a>
@@ -71,7 +72,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/sign-up"
-              className="text-sm bg-violet-600 hover:bg-violet-500 text-white px-4 py-1.5 rounded-lg transition-colors font-medium"
+              className="text-sm bg-brand hover:bg-brand-hover text-on-brand px-4 py-1.5 rounded-lg transition-colors font-medium"
             >
               Get started
             </Link>
@@ -83,26 +84,26 @@ export default function LandingPage() {
         {/* Hero */}
         <section className="pt-40 pb-28 px-6 text-center">
           <div className="mx-auto max-w-3xl">
-            <span className="inline-flex items-center gap-2 text-xs font-medium text-violet-400 border border-violet-500/30 bg-violet-500/10 px-3 py-1 rounded-full mb-8">
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-              AI-Powered Idea Validation
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-brand-text border border-brand-ring bg-brand-muted px-3 py-1 rounded-full mb-8 tracking-wide uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
+              Full-coverage diligence
             </span>
-            <h1 className="text-5xl md:text-6xl font-bold tracking-tight leading-tight mb-6">
-              Validate your idea{' '}
-              <span className="bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
-                before you build
+            <h1 className="text-5xl md:text-6xl font-semibold tracking-[-0.03em] leading-[1.08] mb-6">
+              Stress-test your thesis{' '}
+              <span className="bg-gradient-to-r from-brand-text via-brand to-brand-hover bg-clip-text text-transparent">
+                before you ship
               </span>
             </h1>
             <p className="text-lg text-zinc-400 leading-relaxed mb-10 max-w-xl mx-auto">
-              Our AI agent handles early market discovery and customer discovery — so you can stop guessing
-              and start building something people actually want.
+              ap13 covers market, economics, competition, distribution, community, and customers in one structured run—so
+              you decide with evidence, not optimism.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-semibold px-7 py-3 rounded-xl transition-colors text-sm"
+                className="inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-on-brand font-semibold px-7 py-3 rounded-xl transition-colors text-sm"
               >
-                Validate your business idea
+                Start a diligence run
                 <span aria-hidden="true">→</span>
               </Link>
               <a
@@ -119,7 +120,7 @@ export default function LandingPage() {
         <section className="border-y border-zinc-800/60 py-6 px-6">
           <div className="mx-auto max-w-4xl grid grid-cols-3 gap-6 text-center">
             {[
-              { stat: '500+', label: 'Ideas validated' },
+              { stat: '500+', label: 'Diligence runs' },
               { stat: '3×', label: 'Faster than manual research' },
               { stat: '< 5 min', label: 'Time to first insight' },
             ].map(({ stat, label }) => (
@@ -194,8 +195,8 @@ export default function LandingPage() {
         <section id="features" className="py-24 px-6">
           <div className="mx-auto max-w-5xl">
             <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">Everything you need to validate fast</h2>
-              <p className="text-zinc-400">The agent runs the whole discovery process for you.</p>
+              <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">Depth you would not run by hand</h2>
+              <p className="text-zinc-400">ap13 orchestrates the full diligence stack—rigorous, sceptical, and ready to brief your team.</p>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {features.map((f) => (
@@ -215,16 +216,16 @@ export default function LandingPage() {
         {/* CTA */}
         <section className="py-24 px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-violet-500/20 rounded-3xl p-12">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to validate your idea?</h2>
+            <div className="bg-gradient-to-br from-brand-muted to-zinc-900/80 border border-brand-ring rounded-3xl p-12">
+              <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">Ready when you are</h2>
               <p className="text-zinc-400 mb-8">
-                Join hundreds of founders who validated faster and built with confidence.
+                One workspace. Seven research tracks. A clear read on whether the opportunity is real.
               </p>
               <Link
                 href="/sign-up"
-                className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-on-brand font-semibold px-8 py-3.5 rounded-xl transition-colors"
               >
-                Get started for free
+                Open ap13
                 <span aria-hidden="true">→</span>
               </Link>
             </div>
@@ -232,10 +233,12 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-zinc-800 py-8 px-6">
+      <footer className="border-t border-zinc-800/80 py-10 px-6">
         <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="font-semibold text-sm">ValidateAI</span>
-          <p className="text-xs text-zinc-500">© {new Date().getFullYear()} ValidateAI. All rights reserved.</p>
+          <BrandLogo size="sm" />
+          <p className="text-xs text-zinc-500">
+            © {new Date().getFullYear()} ap13. All rights reserved.
+          </p>
         </div>
       </footer>
     </div>
