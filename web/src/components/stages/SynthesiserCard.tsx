@@ -82,11 +82,11 @@ export default function SynthesiserCard({ output }: { output: SynthesiserOutput 
 
       {/* First 10 customers */}
       <div>
-        <p className="text-xs font-semibold text-violet-400 mb-2">First 10 customers</p>
+        <p className="text-xs font-semibold text-brand-text mb-2">First 10 customers</p>
         <ul className="space-y-1.5">
           {output.first_customers.map((c, i) => (
             <li key={i} className="text-sm text-zinc-300 flex gap-2">
-              <span className="text-violet-500 shrink-0">{i + 1}.</span>
+              <span className="text-brand shrink-0">{i + 1}.</span>
               {c}
             </li>
           ))}

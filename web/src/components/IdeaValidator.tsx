@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect, useCallback, useRef } from 'react'
 import type { PipelineState, TrackName, PlannerOutput, ExecutorOutput, SynthesiserOutput } from '@/lib/types'
 import { EXAMPLE_IDEAS } from '@/lib/demo'
+import BrandLogo from '@/components/BrandLogo'
 import PlannerCard from '@/components/stages/PlannerCard'
 import ExecutorCard from '@/components/stages/ExecutorCard'
 import SynthesiserCard from '@/components/stages/SynthesiserCard'
@@ -271,7 +272,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
     <div className="min-h-screen flex flex-col">
       {/* Header */}
       <header className="border-b border-zinc-800 px-6 h-16 flex items-center justify-between shrink-0">
-        <span className="font-semibold tracking-tight">ValidateAI</span>
+        <BrandLogo size="md" href="/" />
         <div className="flex items-center gap-4">
           {userEmail && (
             <span className="text-xs text-zinc-500 hidden sm:block">{userEmail}</span>
@@ -302,7 +303,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                         disabled={loadingSession === s.id}
                         className={`w-full text-left p-3 rounded-xl border transition-colors ${
                           sessionId === s.id
-                            ? 'border-violet-500/50 bg-violet-500/10'
+                            ? 'border-brand-ring bg-brand-muted'
                             : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/50 hover:bg-zinc-800/60'
                         }`}
                       >
@@ -312,7 +313,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                         </div>
                         <span className="text-[10px] text-zinc-600">{formatDate(s.updated_at)}</span>
                         {loadingSession === s.id && (
-                          <span className="text-[10px] text-violet-400 block mt-1">Loading…</span>
+                          <span className="text-[10px] text-brand-text block mt-1">Loading…</span>
                         )}
                       </button>
                     </li>
@@ -330,8 +331,11 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
             <div className="mx-auto max-w-2xl">
               {!hasStarted && (
                 <div className="text-center mb-6">
-                  <h1 className="text-2xl font-bold mb-2">Validate your business idea</h1>
-                  <p className="text-sm text-zinc-400">Describe your idea and our AI runs market, economics, competitive, and customer research in parallel.</p>
+                  <h1 className="text-2xl font-semibold tracking-tight mb-2">New diligence run</h1>
+                  <p className="text-sm text-zinc-400">
+                    Describe your thesis. ap13 runs market, economics, rules, competition, distribution, community, and
+                    customer tracks in parallel.
+                  </p>
                 </div>
               )}
 
@@ -341,7 +345,7 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                 onKeyDown={(e) => e.key === 'Enter' && e.metaKey && handleRun()}
                 placeholder="Describe your business idea… e.g. 'A Slack plugin that surfaces past decisions inline so remote teams stop re-litigating old choices.'"
                 rows={hasStarted ? 2 : 4}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 resize-none transition-all"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-brand resize-none transition-all"
               />
 
               {/* Example chips */}
@@ -372,15 +376,15 @@ export default function IdeaValidator({ userEmail }: { userEmail?: string }) {
                   <button
                     onClick={handleRun}
                     disabled={!idea.trim() || running}
-                    className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+                    className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-40 disabled:cursor-not-allowed text-on-brand text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
                   >
                     {running ? (
                       <>
-                        <span className="w-2 h-2 rounded-full bg-white/60 animate-pulse" />
+                        <span className="w-2 h-2 rounded-full bg-white/70 animate-pulse" />
                         Running…
                       </>
                     ) : (
-                      'Run validation ↗'
+                      'Run diligence ↗'
                     )}
                   </button>
                 </div>

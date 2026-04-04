@@ -2,6 +2,7 @@
 
 import { useActionState, useTransition } from 'react'
 import Link from 'next/link'
+import BrandLogo from '@/components/BrandLogo'
 import { signUpAction, verifyEmailAction, resendVerificationAction, initiateOAuthAction } from '@/lib/actions'
 
 type State = Awaited<ReturnType<typeof signUpAction>>
@@ -68,7 +69,7 @@ export default function SignUpPage() {
                 maxLength={6}
                 placeholder="123456"
                 required
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 text-center text-xl tracking-widest"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand text-center text-xl tracking-widest"
               />
             </div>
 
@@ -79,7 +80,7 @@ export default function SignUpPage() {
             <button
               type="submit"
               disabled={isVerifyPending}
-              className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition-colors"
+              className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-semibold py-2.5 rounded-xl transition-colors"
             >
               {isVerifyPending ? 'Verifying…' : 'Verify email'}
             </button>
@@ -109,9 +110,11 @@ export default function SignUpPage() {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="text-lg font-semibold tracking-tight">ValidateAI</Link>
+          <div className="flex justify-center">
+            <BrandLogo size="md" />
+          </div>
           <h1 className="text-2xl font-bold mt-6">Create your account</h1>
-          <p className="text-zinc-400 text-sm mt-1">Start validating your business idea today.</p>
+          <p className="text-zinc-400 text-sm mt-1">Start running idea diligence with ap13.</p>
         </div>
 
         {/* OAuth buttons */}
@@ -153,7 +156,7 @@ export default function SignUpPage() {
               type="text"
               autoComplete="name"
               placeholder="Jane Doe"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
             />
           </div>
           <div>
@@ -167,7 +170,7 @@ export default function SignUpPage() {
               autoComplete="email"
               required
               placeholder="jane@startup.com"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
             />
           </div>
           <div>
@@ -182,7 +185,7 @@ export default function SignUpPage() {
               required
               minLength={6}
               placeholder="Min. 6 characters"
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500"
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-white placeholder-zinc-600 focus:outline-none focus:border-brand"
             />
           </div>
 
@@ -193,7 +196,7 @@ export default function SignUpPage() {
           <button
             type="submit"
             disabled={isSignUpPending}
-            className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition-colors"
+            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-brand font-semibold py-2.5 rounded-xl transition-colors"
           >
             {isSignUpPending ? 'Creating account…' : 'Create account'}
           </button>
@@ -201,7 +204,7 @@ export default function SignUpPage() {
 
         <p className="text-center text-sm text-zinc-500 mt-6">
           Already have an account?{' '}
-          <Link href="/sign-in" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link href="/sign-in" className="text-brand-text hover:text-brand transition-colors">
             Sign in
           </Link>
         </p>

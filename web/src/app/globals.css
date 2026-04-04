@@ -2,6 +2,15 @@
 
 @theme inline {
   --font-sans: var(--font-geist);
+
+  /* ap13 — diligence / research: deep teal on charcoal (trust, clarity, B2B) */
+  --color-brand: #0d9488;
+  --color-brand-hover: #14b8a6;
+  --color-on-brand: #f8fafc;
+  --color-brand-muted: oklch(0.65 0.09 195 / 0.14);
+  --color-brand-ring: oklch(0.72 0.1 195 / 0.45);
+  --color-brand-text: #5eead4;
+  --color-brand-text-dim: oklch(0.82 0.07 195 / 0.75);
 }
 
 * {

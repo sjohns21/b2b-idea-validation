@@ -4,7 +4,7 @@ const TAG_COLORS: Record<string, string> = {
   physical: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
   digital:  'bg-blue-500/20 text-blue-400 border border-blue-500/30',
   service:  'bg-purple-500/20 text-purple-400 border border-purple-500/30',
-  B2B:      'bg-violet-500/20 text-violet-400 border border-violet-500/30',
+  B2B:      'bg-brand-muted text-brand-text border border-brand-ring',
   B2C:      'bg-pink-500/20 text-pink-400 border border-pink-500/30',
   B2B2C:    'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30',
   'pure idea':        'bg-zinc-500/20 text-zinc-400 border border-zinc-500/30',

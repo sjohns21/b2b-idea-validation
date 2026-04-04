@@ -41,14 +41,14 @@ function CitationMark({ index, source }: { index: number; source: CitationSource
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
-      <sup className="text-violet-400 cursor-pointer text-[10px] font-semibold hover:text-violet-300 transition-colors">
+      <sup className="text-brand-text cursor-pointer text-[10px] font-semibold hover:text-brand transition-colors">
         [{index}]
       </sup>
       {open && source && (
         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-72 bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-xs shadow-2xl pointer-events-none">
           <p className="font-semibold text-white leading-snug mb-1">{source.title}</p>
           {source.snippet && <p className="text-zinc-400 leading-relaxed mb-2">{source.snippet}</p>}
-          <p className="text-violet-400 truncate">{source.url}</p>
+          <p className="text-brand-text truncate">{source.url}</p>
         </div>
       )}
       {open && !source && (
