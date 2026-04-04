@@ -48,8 +48,8 @@ export default function BarChart(props: Props) {
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } },
-            y: { grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { color: tick, font: { size: 11 } } },
+            y: { grid: { display: false }, ticks: { color: tick, font: { size: 11 } } },
           },
         },
       })
@@ -78,8 +78,8 @@ export default function BarChart(props: Props) {
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { min: 0, max: 100, grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } },
-            y: { grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } },
+            x: { min: 0, max: 100, grid: { display: false }, ticks: { color: tick, font: { size: 11 } } },
+            y: { grid: { display: false }, ticks: { color: tick, font: { size: 11 } } },
           },
         },
       })

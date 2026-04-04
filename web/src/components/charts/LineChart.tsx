@@ -65,11 +65,11 @@ export default function LineChart({ data, compact = false }: Props) {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         scales: {
-          x: { grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } },
+          x: { grid: { display: false }, ticks: { color: tick, font: { size: 11 } } },
           y: {
             type: 'linear',
             position: 'left',
-            grid: { color: grid },
+            grid: { display: false },
             ticks: {
               color: tick,
               font: { size: 11 },

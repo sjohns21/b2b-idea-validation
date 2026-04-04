@@ -66,9 +66,9 @@ export default function RadarChart({ labels, you, incumbentAvg }: Props) {
             min: 0,
             max: 100,
             ticks: { stepSize: 25, color: tick, backdropColor: 'transparent', font: { size: 10 } },
-            grid: { color: grid },
+            grid: { display: false },
             pointLabels: { color: tick, font: { size: 11 } },
-            angleLines: { color: grid },
+            angleLines: { display: false },
           },
         },
         plugins: {
