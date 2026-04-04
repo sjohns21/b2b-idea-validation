@@ -1,10 +1,17 @@
 import { createClient } from '@insforge/sdk'
 import { cookies } from 'next/headers'
 
+/** InsForge API origin (SDK default is http://localhost:7130). */
+export function getInsforgeBaseUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_INSFORGE_URL || 'http://localhost:7130'
+  return raw.replace(/\/$/, '')
+}
+
 export function createServerClient(accessToken?: string) {
+  const anonKey = process.env.INSFORGE_ANON_KEY ?? ''
   return createClient({
-    baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL!,
-    anonKey: process.env.INSFORGE_ANON_KEY!,
+    baseUrl: getInsforgeBaseUrl(),
+    anonKey,
     isServerMode: true,
     edgeFunctionToken: accessToken,
   })
