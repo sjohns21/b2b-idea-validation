@@ -54,4 +54,6 @@ Local development: from `web/`, install dependencies and run `npm run dev` (conf
 
 ## License / attribution
 
+Built by [Steve Johnson](https://steve-johnson.dev) — technical partner for AI-native products.
+
 © 2026 ap13. All rights reserved.
